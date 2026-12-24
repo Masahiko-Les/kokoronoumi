@@ -1,0 +1,61 @@
+import type { AppData } from './types';
+import { createSeedCreatures } from './data/seed';
+
+const KEY = 'kokoro-no-umi:v1';
+const MAX_RECORDS = 1000;
+
+export function createInitialData(): AppData {
+  return {
+    version: 1,
+    creatures: createSeedCreatures(),
+    white: 68,
+    whiteUpdatedAt: null,
+    stateRecords: [],
+    careRecords: [],
+    selectedBlackId: null,
+  };
+}
+
+export function loadData(): AppData {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return createInitialData();
+    const parsed = JSON.parse(raw) as Partial<AppData>;
+    const base = createInitialData();
+    return {
+      ...base,
+      ...parsed,
+      creatures: Array.isArray(parsed.creatures) ? parsed.creatures : base.creatures,
+      stateRecords: Array.isArray(parsed.stateRecords) ? parsed.stateRecords : [],
+      careRecords: Array.isArray(parsed.careRecords) ? parsed.careRecords : [],
+      white:
+        typeof parsed.white === 'number'
+          ? Math.min(100, Math.max(0, Math.round(parsed.white)))
+          : base.white,
+      version: 1,
+    };
+  } catch {
+    return createInitialData();
+  }
+}
+
+export function saveData(data: AppData): void {
+  try {
+    const trimmed: AppData = {
+      ...data,
+      stateRecords: data.stateRecords.slice(-MAX_RECORDS),
+      careRecords: data.careRecords.slice(-MAX_RECORDS),
+    };
+    localStorage.setItem(KEY, JSON.stringify(trimmed));
+  } catch {
+    // 容量不足などで保存できない場合も、アプリの動作は止めない
+  }
+}
+
+export function newId(prefix = 'c'): string {
+  const rnd =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${prefix}-${rnd}`;
+}
