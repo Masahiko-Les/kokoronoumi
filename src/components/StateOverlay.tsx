@@ -9,13 +9,28 @@ interface Props {
   insets: Insets;
   onChange: (white: number) => void;
   onCommit: (white: number, changed: boolean) => void;
+  /** 割合が決まり、受け止める言葉を見せている間 */
+  confirmed: boolean;
+  onGrab: () => void;
+  onConfirm: () => void;
 }
 
 /**
  * 境界線の上下の割合表示と、境界線を直接ドラッグするための操作領域。
  * 境界線そのものの発光は Canvas 側で描画している。
  */
-export function StateOverlay({ visible, white, lineY, height, insets, onChange, onCommit }: Props) {
+export function StateOverlay({
+  visible,
+  white,
+  lineY,
+  height,
+  insets,
+  onChange,
+  onCommit,
+  confirmed,
+  onGrab,
+  onConfirm,
+}: Props) {
   const drag = useRef<{ id: number; offset: number; start: number; last: number } | null>(null);
   const black = 100 - white;
 
@@ -24,6 +39,7 @@ export function StateOverlay({ visible, white, lineY, height, insets, onChange, 
     e.preventDefault();
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
+    onGrab();
     drag.current = { id: e.pointerId, offset: e.clientY - lineY, start: white, last: white };
   };
 
@@ -48,15 +64,22 @@ export function StateOverlay({ visible, white, lineY, height, insets, onChange, 
       /* noop */
     }
     onCommit(d.last, d.last !== d.start);
+    if (e.type === 'pointerup') onConfirm();
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      onConfirm();
+      return;
+    }
     const step = e.shiftKey ? 10 : 1;
     let v = white;
     if (e.key === 'ArrowDown') v = Math.min(100, white + step);
     else if (e.key === 'ArrowUp') v = Math.max(0, white - step);
     else return;
     e.preventDefault();
+    onGrab();
     onChange(v);
     onCommit(v, v !== white);
   };
@@ -99,6 +122,18 @@ export function StateOverlay({ visible, white, lineY, height, insets, onChange, 
           <span className="boundary-handle__core" />
         </div>
       </div>
+
+      <p className="state-message" key={confirmed ? 'confirmed' : 'prompt'} role="status">
+        {confirmed ? (
+          `あなたの今の生きやすさは${white}%ですね`
+        ) : (
+          <>
+            <span className="nowrap">あなたの今の生きやすさを</span>
+            <wbr />
+            <span className="nowrap">表してみてください</span>
+          </>
+        )}
+      </p>
     </div>
   );
 }

@@ -7,10 +7,12 @@ interface Props {
   label: string;
   variant?: 'sheet' | 'dialog';
   dismissible?: boolean;
+  /** ゆっくりと現れる */
+  slow?: boolean;
 }
 
 /** 海の上に重なる、半透明のシート */
-export function Sheet({ open, onClose, children, label, variant = 'sheet', dismissible = true }: Props) {
+export function Sheet({ open, onClose, children, label, variant = 'sheet', dismissible = true, slow = false }: Props) {
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
 
@@ -37,7 +39,7 @@ export function Sheet({ open, onClose, children, label, variant = 'sheet', dismi
   if (!mounted) return null;
 
   return (
-    <div className={`sheet-root sheet-root--${variant} ${shown ? 'is-shown' : ''}`}>
+    <div className={`sheet-root sheet-root--${variant} ${shown ? 'is-shown' : ''} ${slow ? 'is-slow' : ''}`}>
       <div className="sheet-backdrop" onClick={dismissible ? onClose : undefined} />
       <div className={`sheet-panel sheet-panel--${variant}`} role="dialog" aria-modal="true" aria-label={label}>
         {variant === 'sheet' && <div className="sheet-grip" aria-hidden="true" />}

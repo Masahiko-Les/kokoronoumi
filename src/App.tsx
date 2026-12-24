@@ -3,6 +3,7 @@ import { OceanEngine, type OceanMode } from './ocean/engine';
 import { boundaryY, type Insets } from './ocean/layout';
 import { createInitialData, loadData, newId, saveData } from './storage';
 import type { AppData, Creature, CreatureKind, Feeling } from './types';
+import { TitleScreen } from './components/TitleScreen';
 import { StateOverlay } from './components/StateOverlay';
 import { Sheet } from './components/Sheet';
 import { CreatureList } from './components/CreatureList';
@@ -12,10 +13,13 @@ import { Reflection } from './components/Reflection';
 import { About } from './components/About';
 
 type View =
-  | { name: 'list'; kind: CreatureKind }
+  | { name: 'list'; kind: CreatureKind; slow?: boolean }
   | { name: 'detail'; id: string }
   | { name: 'form'; kind: CreatureKind; editId?: string; careFor?: string; back: View }
   | { name: 'about' };
+
+/** 割合を受け止める言葉を見せてから、一覧へ移るまでの時間 */
+const CONFIRM_MS = 3200;
 
 interface CareSession {
   blackId: string;
@@ -28,6 +32,7 @@ interface CareSession {
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadData());
+  const [started, setStarted] = useState(false);
   const [mode, setMode] = useState<OceanMode>('free');
   const [view, setViewState] = useState<View | null>(null);
   const [lastView, setLastView] = useState<View | null>(null);
@@ -36,8 +41,8 @@ export default function App() {
     if (v) setLastView(v);
   }, []);
   const [care, setCare] = useState<CareSession | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [hint, setHint] = useState(false);
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
   const [insets, setInsets] = useState<Insets>({ top: 0, bottom: 0 });
 
@@ -94,8 +99,9 @@ export default function App() {
     engineRef.current?.setInsets(insets);
   }, [insets]);
   useEffect(() => {
-    engineRef.current?.setCreatures(data.creatures);
-  }, [data.creatures]);
+    // タイトル画面では海だけを見せ、始まってから生物たちが現れる
+    engineRef.current?.setCreatures(started ? data.creatures : []);
+  }, [data.creatures, started]);
   useEffect(() => {
     engineRef.current?.setWhite(data.white);
   }, [data.white]);
@@ -103,21 +109,21 @@ export default function App() {
     engineRef.current?.setMode(mode);
   }, [mode]);
 
-  // ---- 起動時のそっとした案内
-  useEffect(() => {
-    const a = window.setTimeout(() => setHint(true), 1800);
-    const b = window.setTimeout(() => setHint(false), 9000);
-    return () => {
-      window.clearTimeout(a);
-      window.clearTimeout(b);
-    };
-  }, []);
-
   useEffect(() => {
     if (!toast) return;
     const tm = window.setTimeout(() => setToast(null), 5200);
     return () => window.clearTimeout(tm);
   }, [toast]);
+
+  // ---- 割合が決まったら、言葉を見せたあと一覧へゆっくり移る
+  useEffect(() => {
+    if (!confirmed) return;
+    const tm = window.setTimeout(() => {
+      setConfirmed(false);
+      setView({ name: 'list', kind: 'white', slow: true });
+    }, CONFIRM_MS);
+    return () => window.clearTimeout(tm);
+  }, [confirmed, setView]);
 
   const lineY = boundaryY(size.h, insets, data.white);
 
@@ -130,8 +136,7 @@ export default function App() {
     tap.current = null;
     if (!s || s.id !== e.pointerId) return;
     if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 12 || performance.now() - s.t > 600) return;
-    if (view || care) return;
-    setHint(false);
+    if (view || care || confirmed) return;
     if (mode === 'free') {
       setMode('state');
       return;
@@ -157,6 +162,15 @@ export default function App() {
       whiteUpdatedAt: now,
       stateRecords: [...d.stateRecords, { id: newId('s'), white, recordedAt: now }],
     }));
+  }, []);
+
+  const onRatioGrab = useCallback(() => {
+    setConfirmed(false);
+    setToast(null);
+  }, []);
+  const onRatioConfirm = useCallback(() => {
+    setToast(null);
+    setConfirmed(true);
   }, []);
 
   // ---- 生物の登録・編集・削除
@@ -317,14 +331,7 @@ export default function App() {
         <canvas ref={canvasRef} className="ocean-canvas" />
       </div>
 
-      <button
-        className="app-title"
-        onClick={() => setView({ name: 'about' })}
-        aria-label="心の海について"
-        disabled={!!care}
-      >
-        心の海
-      </button>
+      <TitleScreen leaving={started} onStart={() => setStarted(true)} />
 
       <StateOverlay
         visible={mode === 'state' && !view}
@@ -334,11 +341,32 @@ export default function App() {
         insets={insets}
         onChange={onRatioChange}
         onCommit={onRatioCommit}
+        confirmed={confirmed}
+        onGrab={onRatioGrab}
+        onConfirm={onRatioConfirm}
       />
 
       <button
-        className={`drift-btn ${mode === 'state' && !view ? 'is-visible' : ''}`}
-        onClick={() => setMode('free')}
+        className={`corner-btn corner-btn--left ${mode === 'state' && !view ? 'is-visible' : ''}`}
+        onClick={() => {
+          setConfirmed(false);
+          setView({ name: 'about' });
+        }}
+        aria-label="この海について・記録"
+        tabIndex={mode === 'state' ? 0 : -1}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.1" />
+          <path d="M12 11v5.5M12 7.6v.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      </button>
+
+      <button
+        className={`corner-btn corner-btn--right ${mode === 'state' && !view ? 'is-visible' : ''}`}
+        onClick={() => {
+          setConfirmed(false);
+          setMode('free');
+        }}
         aria-label="生物たちを自由に泳がせる"
         tabIndex={mode === 'state' ? 0 : -1}
       >
@@ -351,10 +379,6 @@ export default function App() {
           />
         </svg>
       </button>
-
-      <p className={`hint ${hint && mode === 'free' && !view ? 'is-visible' : ''}`}>
-        海にふれると、いまの心のかたちが現れます
-      </p>
 
       <div className={`care-caption ${care?.phase === 'swimming' ? 'is-visible' : ''}`} aria-live="polite">
         {care && (
@@ -375,7 +399,12 @@ export default function App() {
         {toast}
       </div>
 
-      <Sheet open={!!view} onClose={closeSheet} label="生物の一覧">
+      <Sheet
+        open={!!view}
+        onClose={closeSheet}
+        label="生物の一覧"
+        slow={shownView?.name === 'list' && shownView.slow}
+      >
         {shownView && renderView(shownView)}
       </Sheet>
 
