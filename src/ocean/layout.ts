@@ -11,11 +11,11 @@ export const LABEL_GAP = 27;
 export const LABEL_H = 92;
 /** 文字ブロックの半幅（生物を避けさせる範囲） */
 export const LABEL_HALF_W = 78;
-/** タイトル領域の下端（セーフエリア上端から） */
-export const TITLE_BOTTOM = 72;
+/** 心の状態の画面で、上部ボタン領域の下端（セーフエリア上端から） */
+export const TOP_BAR_BOTTOM = 72;
 
 export function boundaryRange(H: number, ins: Insets) {
-  const top = ins.top + TITLE_BOTTOM + LABEL_GAP + LABEL_H + 4;
+  const top = ins.top + TOP_BAR_BOTTOM + LABEL_GAP + LABEL_H + 4;
   const bottom = H - ins.bottom - (LABEL_GAP + LABEL_H + 12);
   if (bottom - top < 80) {
     const mid = (top + bottom) / 2;

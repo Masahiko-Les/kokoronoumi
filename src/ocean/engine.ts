@@ -5,7 +5,7 @@ import {
   LABEL_GAP,
   LABEL_H,
   LABEL_HALF_W,
-  TITLE_BOTTOM,
+  TOP_BAR_BOTTOM,
   type Insets,
 } from './layout';
 
@@ -287,7 +287,7 @@ export class OceanEngine {
     return {
       x0: m,
       x1: this.W - m,
-      y0: this.insets.top + TITLE_BOTTOM + this.baseSize() * 0.3,
+      y0: this.insets.top + this.baseSize() * 0.55,
       y1: this.H - this.insets.bottom - this.baseSize() * 0.55,
     };
   }
@@ -369,7 +369,7 @@ export class OceanEngine {
       // kind, regionTop, regionBottom, labelTop, labelBottom
       [
         'white',
-        this.insets.top + TITLE_BOTTOM + 6,
+        this.insets.top + TOP_BAR_BOTTOM + 6,
         ly - 16,
         ly - LABEL_GAP - LABEL_H,
         ly,

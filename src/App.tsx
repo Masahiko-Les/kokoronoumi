@@ -3,6 +3,7 @@ import { OceanEngine, type OceanMode } from './ocean/engine';
 import { boundaryY, type Insets } from './ocean/layout';
 import { createInitialData, loadData, newId, saveData } from './storage';
 import type { AppData, Creature, CreatureKind, Feeling } from './types';
+import { TitleScreen } from './components/TitleScreen';
 import { StateOverlay } from './components/StateOverlay';
 import { Sheet } from './components/Sheet';
 import { CreatureList } from './components/CreatureList';
@@ -28,6 +29,7 @@ interface CareSession {
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadData());
+  const [started, setStarted] = useState(false);
   const [mode, setMode] = useState<OceanMode>('free');
   const [view, setViewState] = useState<View | null>(null);
   const [lastView, setLastView] = useState<View | null>(null);
@@ -37,7 +39,6 @@ export default function App() {
   }, []);
   const [care, setCare] = useState<CareSession | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [hint, setHint] = useState(false);
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
   const [insets, setInsets] = useState<Insets>({ top: 0, bottom: 0 });
 
@@ -94,24 +95,15 @@ export default function App() {
     engineRef.current?.setInsets(insets);
   }, [insets]);
   useEffect(() => {
-    engineRef.current?.setCreatures(data.creatures);
-  }, [data.creatures]);
+    // タイトル画面では海だけを見せ、始まってから生物たちが現れる
+    engineRef.current?.setCreatures(started ? data.creatures : []);
+  }, [data.creatures, started]);
   useEffect(() => {
     engineRef.current?.setWhite(data.white);
   }, [data.white]);
   useEffect(() => {
     engineRef.current?.setMode(mode);
   }, [mode]);
-
-  // ---- 起動時のそっとした案内
-  useEffect(() => {
-    const a = window.setTimeout(() => setHint(true), 1800);
-    const b = window.setTimeout(() => setHint(false), 9000);
-    return () => {
-      window.clearTimeout(a);
-      window.clearTimeout(b);
-    };
-  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -131,7 +123,6 @@ export default function App() {
     if (!s || s.id !== e.pointerId) return;
     if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 12 || performance.now() - s.t > 600) return;
     if (view || care) return;
-    setHint(false);
     if (mode === 'free') {
       setMode('state');
       return;
@@ -317,14 +308,7 @@ export default function App() {
         <canvas ref={canvasRef} className="ocean-canvas" />
       </div>
 
-      <button
-        className="app-title"
-        onClick={() => setView({ name: 'about' })}
-        aria-label="心の海について"
-        disabled={!!care}
-      >
-        心の海
-      </button>
+      <TitleScreen leaving={started} onStart={() => setStarted(true)} />
 
       <StateOverlay
         visible={mode === 'state' && !view}
@@ -337,7 +321,19 @@ export default function App() {
       />
 
       <button
-        className={`drift-btn ${mode === 'state' && !view ? 'is-visible' : ''}`}
+        className={`corner-btn corner-btn--left ${mode === 'state' && !view ? 'is-visible' : ''}`}
+        onClick={() => setView({ name: 'about' })}
+        aria-label="この海について・記録"
+        tabIndex={mode === 'state' ? 0 : -1}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.1" />
+          <path d="M12 11v5.5M12 7.6v.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      </button>
+
+      <button
+        className={`corner-btn corner-btn--right ${mode === 'state' && !view ? 'is-visible' : ''}`}
         onClick={() => setMode('free')}
         aria-label="生物たちを自由に泳がせる"
         tabIndex={mode === 'state' ? 0 : -1}
@@ -351,10 +347,6 @@ export default function App() {
           />
         </svg>
       </button>
-
-      <p className={`hint ${hint && mode === 'free' && !view ? 'is-visible' : ''}`}>
-        海にふれると、いまの心のかたちが現れます
-      </p>
 
       <div className={`care-caption ${care?.phase === 'swimming' ? 'is-visible' : ''}`} aria-live="polite">
         {care && (

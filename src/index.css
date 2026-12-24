@@ -63,22 +63,46 @@ button:disabled { cursor: default; }
 .mode-care .stage { cursor: default; }
 .ocean-canvas { display: block; width: 100%; height: 100%; }
 
-/* ---- タイトル ---- */
-.app-title {
+/* ---- タイトル画面 ---- */
+.title-screen {
   position: absolute;
-  top: calc(var(--safe-top) + 26px);
-  left: 50%;
-  transform: translateX(-50%);
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 72px;
+  padding: var(--safe-top) 24px calc(var(--safe-bottom) + 6vh);
+  cursor: pointer;
+  z-index: 10;
+}
+/* 消えきるまではタップを受け止め、連打で次の操作が起きないようにする */
+.title-screen.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1.4s ease, visibility 0s 1.4s;
+}
+.title-screen__name {
+  margin: 0;
   font-family: var(--serif);
   font-weight: 200;
-  font-size: 21px;
-  letter-spacing: 0.62em;
-  padding: 6px 0 6px 0.62em;
-  color: var(--ink);
-  text-shadow: 0 0 14px rgba(200, 250, 255, 0.65), 0 0 2px rgba(255, 255, 255, 0.6);
+  font-size: 40px;
+  letter-spacing: 0.5em;
+  padding-left: 0.5em;
   white-space: nowrap;
-  z-index: 5;
+  text-shadow: 0 0 22px rgba(200, 250, 255, 0.65), 0 0 2px rgba(255, 255, 255, 0.6);
 }
+.title-screen__start {
+  min-height: 48px;
+  padding: 12px 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 252, 255, 0.5);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  text-shadow: 0 1px 6px rgba(0, 20, 50, 0.35);
+}
+.title-screen__start:active { background: rgba(255, 255, 255, 0.22); }
 
 /* ---- 心の状態 ---- */
 .state-overlay {
@@ -171,12 +195,11 @@ button:disabled { cursor: default; }
   50% { box-shadow: 0 0 30px rgba(190, 245, 255, 0.8), inset 0 0 12px rgba(255, 255, 255, 0.45); }
 }
 
-.drift-btn {
+.corner-btn {
   position: absolute;
   top: calc(var(--safe-top) + 22px);
-  right: 14px;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -186,25 +209,9 @@ button:disabled { cursor: default; }
   transition: opacity 0.8s ease;
   z-index: 5;
 }
-.drift-btn.is-visible { opacity: 0.75; pointer-events: auto; }
-
-.hint {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--safe-bottom) + 42px);
-  margin: 0;
-  text-align: center;
-  font-size: 12px;
-  letter-spacing: 0.24em;
-  color: var(--ink-soft);
-  text-shadow: 0 0 10px rgba(150, 230, 255, 0.5);
-  opacity: 0;
-  transition: opacity 1.6s ease;
-  pointer-events: none;
-  z-index: 3;
-}
-.hint.is-visible { opacity: 1; }
+.corner-btn--left { left: 14px; }
+.corner-btn--right { right: 14px; }
+.corner-btn.is-visible { opacity: 0.75; pointer-events: auto; }
 
 .care-caption {
   position: absolute;
