@@ -195,6 +195,21 @@ button:disabled { cursor: default; }
   50% { box-shadow: 0 0 30px rgba(190, 245, 255, 0.8), inset 0 0 12px rgba(255, 255, 255, 0.45); }
 }
 
+.state-message {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(var(--safe-bottom) + 30px);
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  line-height: 1.8;
+  text-shadow: 0 0 12px rgba(150, 230, 255, 0.55), 0 1px 6px rgba(0, 20, 50, 0.5);
+  animation: message-in 0.9s ease both;
+}
+@keyframes message-in { from { opacity: 0; } }
+
 .corner-btn {
   position: absolute;
   top: calc(var(--safe-top) + 22px);
@@ -301,6 +316,9 @@ button:disabled { cursor: default; }
   padding-bottom: var(--safe-bottom);
 }
 .sheet-root.is-shown .sheet-panel--sheet { transform: translateY(0); }
+/* 割合を決めたあと、一覧へゆっくり移る */
+.sheet-root.is-slow.is-shown .sheet-backdrop { transition-duration: 1.8s; }
+.sheet-root.is-slow.is-shown .sheet-panel--sheet { transition: transform 1.8s cubic-bezier(0.4, 0, 0.2, 1); }
 .sheet-panel--dialog {
   left: 50%;
   top: 50%;

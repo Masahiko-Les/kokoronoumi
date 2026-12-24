@@ -13,10 +13,13 @@ import { Reflection } from './components/Reflection';
 import { About } from './components/About';
 
 type View =
-  | { name: 'list'; kind: CreatureKind }
+  | { name: 'list'; kind: CreatureKind; slow?: boolean }
   | { name: 'detail'; id: string }
   | { name: 'form'; kind: CreatureKind; editId?: string; careFor?: string; back: View }
   | { name: 'about' };
+
+/** 割合を受け止める言葉を見せてから、一覧へ移るまでの時間 */
+const CONFIRM_MS = 3200;
 
 interface CareSession {
   blackId: string;
@@ -38,6 +41,7 @@ export default function App() {
     if (v) setLastView(v);
   }, []);
   const [care, setCare] = useState<CareSession | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
   const [insets, setInsets] = useState<Insets>({ top: 0, bottom: 0 });
@@ -111,6 +115,16 @@ export default function App() {
     return () => window.clearTimeout(tm);
   }, [toast]);
 
+  // ---- 割合が決まったら、言葉を見せたあと一覧へゆっくり移る
+  useEffect(() => {
+    if (!confirmed) return;
+    const tm = window.setTimeout(() => {
+      setConfirmed(false);
+      setView({ name: 'list', kind: 'white', slow: true });
+    }, CONFIRM_MS);
+    return () => window.clearTimeout(tm);
+  }, [confirmed, setView]);
+
   const lineY = boundaryY(size.h, insets, data.white);
 
   // ---- 海へのタップ
@@ -122,7 +136,7 @@ export default function App() {
     tap.current = null;
     if (!s || s.id !== e.pointerId) return;
     if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 12 || performance.now() - s.t > 600) return;
-    if (view || care) return;
+    if (view || care || confirmed) return;
     if (mode === 'free') {
       setMode('state');
       return;
@@ -148,6 +162,15 @@ export default function App() {
       whiteUpdatedAt: now,
       stateRecords: [...d.stateRecords, { id: newId('s'), white, recordedAt: now }],
     }));
+  }, []);
+
+  const onRatioGrab = useCallback(() => {
+    setConfirmed(false);
+    setToast(null);
+  }, []);
+  const onRatioConfirm = useCallback(() => {
+    setToast(null);
+    setConfirmed(true);
   }, []);
 
   // ---- 生物の登録・編集・削除
@@ -318,11 +341,17 @@ export default function App() {
         insets={insets}
         onChange={onRatioChange}
         onCommit={onRatioCommit}
+        confirmed={confirmed}
+        onGrab={onRatioGrab}
+        onConfirm={onRatioConfirm}
       />
 
       <button
         className={`corner-btn corner-btn--left ${mode === 'state' && !view ? 'is-visible' : ''}`}
-        onClick={() => setView({ name: 'about' })}
+        onClick={() => {
+          setConfirmed(false);
+          setView({ name: 'about' });
+        }}
         aria-label="この海について・記録"
         tabIndex={mode === 'state' ? 0 : -1}
       >
@@ -334,7 +363,10 @@ export default function App() {
 
       <button
         className={`corner-btn corner-btn--right ${mode === 'state' && !view ? 'is-visible' : ''}`}
-        onClick={() => setMode('free')}
+        onClick={() => {
+          setConfirmed(false);
+          setMode('free');
+        }}
         aria-label="生物たちを自由に泳がせる"
         tabIndex={mode === 'state' ? 0 : -1}
       >
@@ -367,7 +399,12 @@ export default function App() {
         {toast}
       </div>
 
-      <Sheet open={!!view} onClose={closeSheet} label="生物の一覧">
+      <Sheet
+        open={!!view}
+        onClose={closeSheet}
+        label="生物の一覧"
+        slow={shownView?.name === 'list' && shownView.slow}
+      >
         {shownView && renderView(shownView)}
       </Sheet>
 

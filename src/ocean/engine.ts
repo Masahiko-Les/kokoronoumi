@@ -5,6 +5,7 @@ import {
   LABEL_GAP,
   LABEL_H,
   LABEL_HALF_W,
+  MESSAGE_H,
   TOP_BAR_BOTTOM,
   type Insets,
 } from './layout';
@@ -377,7 +378,7 @@ export class OceanEngine {
       [
         'black',
         ly + 16,
-        this.H - this.insets.bottom - 14,
+        this.H - this.insets.bottom - MESSAGE_H,
         ly,
         ly + LABEL_GAP + LABEL_H,
       ],

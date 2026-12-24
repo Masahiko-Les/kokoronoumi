@@ -13,10 +13,12 @@ export const LABEL_H = 92;
 export const LABEL_HALF_W = 78;
 /** 心の状態の画面で、上部ボタン領域の下端（セーフエリア上端から） */
 export const TOP_BAR_BOTTOM = 72;
+/** 心の状態の画面で、下部メッセージ領域の高さ（セーフエリア下端から） */
+export const MESSAGE_H = 68;
 
 export function boundaryRange(H: number, ins: Insets) {
   const top = ins.top + TOP_BAR_BOTTOM + LABEL_GAP + LABEL_H + 4;
-  const bottom = H - ins.bottom - (LABEL_GAP + LABEL_H + 12);
+  const bottom = H - ins.bottom - (MESSAGE_H + LABEL_GAP + LABEL_H + 4);
   if (bottom - top < 80) {
     const mid = (top + bottom) / 2;
     return { top: mid - 40, bottom: mid + 40 };
