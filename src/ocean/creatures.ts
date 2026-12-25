@@ -20,7 +20,15 @@ type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
 
 /** 半透明の体を塗り、内側の灯り・つや・輪郭を重ねる */
-function paintBody(ctx: Ctx, p: CreatureDrawParams, pal: Palette, path: () => void, cy: number, r: number) {
+function paintBody(
+  ctx: Ctx,
+  p: CreatureDrawParams,
+  pal: Palette,
+  path: () => void,
+  cy: number,
+  r: number,
+  outline = true,
+) {
   const embrace = p.embrace ?? 0;
   path();
   const g = ctx.createRadialGradient(-r * 0.12, cy - r * 0.15, 2, 0, cy, r * 1.15);
@@ -56,6 +64,7 @@ function paintBody(ctx: Ctx, p: CreatureDrawParams, pal: Palette, path: () => vo
   ctx.fillStyle = hg;
   ctx.fillRect(-70, -70, 140, 140);
   ctx.restore();
+  if (!outline) return;
 
   path();
   if (pal.rimGlow) {
@@ -165,57 +174,70 @@ function drawJellyfish(ctx: Ctx, p: CreatureDrawParams) {
 
 function drawOctopus(ctx: Ctx, p: CreatureDrawParams) {
   const pal = paletteFor(p.kind);
+  // 足が短いぶん、全体を少し大きくして他の生物と大きさをそろえる
+  ctx.translate(0, 13);
+  ctx.scale(1.14, 1.14);
   const breath = 1 + Math.sin(p.t * 1.1) * 0.025;
-  const curl = 0.8 + 0.4 * p.flap;
+  // 足は全体がそろって、ゆっくり揺れる（6秒ほどで一往復）
+  const slow = p.t * 1.05;
 
-  // 足：外側から順に描き、先をくるんと巻く
-  const arms = [-1, 1, -0.62, 0.62, -0.22, 0.22];
-  arms.forEach((u, i) => {
+  const arms = [-1, 1, -0.6, 0.6, -0.2, 0.2].map((u) => {
     const side = Math.sign(u);
     const a = Math.abs(u);
-    const wave = Math.sin(p.t * p.flapHz * 0.8 * TAU + i * 1.1);
-    let x = u * 19;
-    let y = -4;
+    let x = u * 22;
+    let y = -5;
     // 0 が真下、正の値で外側を向く
-    let dir = 0.15 + a * 0.85 + wave * 0.1;
+    let dir = 0.02 + a * 0.5 + Math.sin(slow - a * 0.5) * 0.07;
+    const drift = Math.sin(slow * 0.8 + 1) * 0.05 * side;
     const pts: Pt[] = [[x, y]];
-    const seg = 3.7 + (1 - a) * 0.3;
-    for (let k = 1; k <= 16; k++) {
-      const v = k / 16;
-      dir += (-0.1 + v * v * 0.42) * curl + Math.sin(p.t * 1.4 - v * 4 + i) * 0.035;
+    const seg = 3.3 - a * 0.2;
+    for (let k = 1; k <= 10; k++) {
+      const v = k / 10;
+      dir += 0.005 + v * 0.13 * a + drift * v * 0.4;
       x += Math.sin(dir) * side * seg;
       y += Math.cos(dir) * seg;
       pts.push([x, y]);
     }
-    ribbonPath(ctx, pts, 15, 3.6);
-    if (pal.rimGlow) {
-      ctx.strokeStyle = pal.rimGlow;
-      ctx.lineWidth = 4;
-      ctx.stroke();
-    }
-    ctx.strokeStyle = pal.rim;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    const g = ctx.createLinearGradient(0, -6, 0, 52);
-    g.addColorStop(0, pal.body[1]);
-    g.addColorStop(1, pal.body[3]);
-    ctx.fillStyle = g;
-    ctx.fill();
+    return pts;
   });
+  const armPath = (pts: Pt[]) => ribbonPath(ctx, pts, 15, 9.5);
 
-  const path = () => {
+  const headPath = () => {
     const b = breath;
     ctx.beginPath();
     ctx.moveTo(0, -60);
-    ctx.bezierCurveTo(22 * b, -60, 35 * b, -45, 33 * b, -27);
-    ctx.bezierCurveTo(32 * b, -16, 25 * b, -10, 25, 0);
-    ctx.bezierCurveTo(21, 9, -21, 9, -25, 0);
-    ctx.bezierCurveTo(-25 * b, -10, -32 * b, -16, -33 * b, -27);
-    ctx.bezierCurveTo(-35 * b, -45, -22 * b, -60, 0, -60);
+    ctx.bezierCurveTo(22 * b, -60, 36 * b, -46, 34 * b, -27);
+    ctx.bezierCurveTo(33 * b, -15, 28, -9, 27, -2);
+    ctx.bezierCurveTo(22, 6, -22, 6, -27, -2);
+    ctx.bezierCurveTo(-28, -9, -33 * b, -15, -34 * b, -27);
+    ctx.bezierCurveTo(-36 * b, -46, -22 * b, -60, 0, -60);
     ctx.closePath();
   };
-  paintBody(ctx, p, pal, path, -28, 40);
-  drawFace(ctx, p, pal, -22);
+
+  // 先に輪郭だけをまとめて描き、上から塗る。頭と足の境目に線が出ず、ひと続きに見える
+  const outline = (style: string, width: number) => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    for (const pts of arms) {
+      armPath(pts);
+      ctx.stroke();
+    }
+    headPath();
+    ctx.stroke();
+  };
+  if (pal.rimGlow) outline(pal.rimGlow, 4.5);
+  outline(pal.rim, 1.7);
+
+  const g = ctx.createLinearGradient(0, -6, 0, 30);
+  g.addColorStop(0, pal.body[1]);
+  g.addColorStop(1, pal.body[2]);
+  ctx.fillStyle = g;
+  for (const pts of arms) {
+    armPath(pts);
+    ctx.fill();
+  }
+  paintBody(ctx, p, pal, headPath, -28, 42, false);
+  drawFace(ctx, p, pal, -21);
 }
 
 // ------------------------------------------------------------------ ヒトデ
