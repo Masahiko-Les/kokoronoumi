@@ -1,5 +1,6 @@
 import type { Creature, CreatureKind, CreatureShape } from '../types';
 import { drawCreature } from './creatures';
+import { Scenery } from './scenery';
 import {
   boundaryY,
   LABEL_GAP,
@@ -128,6 +129,7 @@ export class OceanEngine {
   private motes: Mote[] = [];
   private bubbles: Bubble[] = [];
   private rays: Ray[] = [];
+  private scenery = new Scenery();
   private mode: OceanMode = 'free';
   private white = 68;
   private bright = 0.68;
@@ -423,6 +425,7 @@ export class OceanEngine {
   }
 
   private update(dt: number) {
+    this.scenery.update(dt, this.W, this.H, this.mode === 'free');
     const t = this.time;
     const W = this.W;
     const H = this.H;
@@ -663,6 +666,9 @@ export class OceanEngine {
       ctx.fill();
     }
     ctx.globalCompositeOperation = 'source-over';
+
+    // 奥を通り過ぎるクジラやアジの群れ
+    this.scenery.draw(ctx, W, H);
 
     // 奥の光の粒
     this.drawMotes(false);

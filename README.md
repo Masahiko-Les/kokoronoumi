@@ -35,6 +35,7 @@ npm run build      # dist/ に本番ビルド
 - `src/ocean/clione.ts` — クリオネの Canvas 描画と、全生物で共通の色・光・顔
 - `src/ocean/creatures.ts` — クラゲ・タコ・ヒトデの Canvas 描画と、姿ごとの振り分け
 - `src/ocean/engine.ts` — 海の描画と生物の動き（背景・光の筋・水面・気泡・粒子・境界線・寄り添いアニメーション）
+- `src/ocean/scenery.ts` — 自由遊泳のとき、奥をときどき通り過ぎるクジラとアジの群れ
 - `src/ocean/layout.ts` — 境界線位置と割合の変換（Canvas と DOM で共有）
 - `src/components/` — 境界線の操作、一覧・詳細・編集、振り返り、日記（`Diary.tsx`）、設定（`Settings.tsx`）、下のタブ（`TabBar.tsx`）などのUI
 - `src/storage.ts` — localStorage への保存（キー: `kokoro-no-umi:v1`）
