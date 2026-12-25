@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { whiteFromY, type Insets } from '../ocean/layout';
 
 interface Props {
@@ -10,6 +10,8 @@ interface Props {
   onChange: (white: number) => void;
   /** 割合が決まり、受け止める言葉を見せている間 */
   confirmed: boolean;
+  /** どうしたいかをたずねる画面が開いている間 */
+  choosing: boolean;
   onGrab: () => void;
   onConfirm: (white: number) => void;
 }
@@ -26,10 +28,12 @@ export function StateOverlay({
   insets,
   onChange,
   confirmed,
+  choosing,
   onGrab,
   onConfirm,
 }: Props) {
   const drag = useRef<{ id: number; offset: number; last: number } | null>(null);
+  const [grabbed, setGrabbed] = useState(false);
   const black = 100 - white;
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -38,6 +42,7 @@ export function StateOverlay({
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     onGrab();
+    setGrabbed(true);
     drag.current = { id: e.pointerId, offset: e.clientY - lineY, last: white };
   };
 
@@ -56,6 +61,7 @@ export function StateOverlay({
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
+    setGrabbed(false);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -81,7 +87,19 @@ export function StateOverlay({
   };
 
   return (
-    <div className={`state-overlay ${visible ? 'is-visible' : ''}`} aria-hidden={!visible}>
+    <div
+      className={`state-overlay ${visible ? 'is-visible' : ''} ${grabbed ? 'is-grabbed' : ''} ${confirmed ? 'is-confirmed' : ''} ${choosing ? 'is-choosing' : ''}`}
+      aria-hidden={!visible}
+    >
+      <div className="touch-glow" style={{ top: lineY }} aria-hidden="true" />
+      {confirmed && (
+        <div className="release-light" aria-hidden="true">
+          <div className="release-light__wash" />
+          <div className="release-light__bloom" style={{ top: lineY }} />
+          <div className="release-light__ring" style={{ top: lineY }} />
+          <div className="release-light__ring release-light__ring--late" style={{ top: lineY }} />
+        </div>
+      )}
       <div className="ratio-label ratio-label--white" style={{ top: lineY }}>
         <span className="ratio-caption">生きやすさ</span>
         <span className="ratio-number">
