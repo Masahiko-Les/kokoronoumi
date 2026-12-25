@@ -312,8 +312,9 @@ export default function App() {
       setData((d) => ({ ...d, careRecords: [...d.careRecords, record] }));
     }
     setCare(null);
-    setMode('state');
-    setToast('必要なら、境界線を動かして今の気持ちに合わせてみてください');
+    // 割合はたずねず、いきものたちが自由に泳ぐ海へ戻る
+    setMode('free');
+    if (feeling) setToast('日記に記録しました');
   };
 
   const finishHelp = (white: Creature, feeling: Feeling | null) => {
@@ -560,7 +561,7 @@ export default function App() {
         {helped && <Reflection names={[helped.name]} onAnswer={(feeling) => finishHelp(helped, feeling)} />}
       </Sheet>
 
-      <Sheet open={care?.phase === 'reflect'} onClose={() => finishCare(null)} label="振り返り" variant="dialog" dismissible={false}>
+      <Sheet open={care?.phase === 'reflect'} onClose={() => finishCare(null)} label="振り返り" variant="dialog" dismissible={false} solid>
         {care && <Reflection names={[care.whiteName, care.blackName]} onAnswer={finishCare} />}
       </Sheet>
     </div>
