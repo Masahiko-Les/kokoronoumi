@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { Creature } from '../types';
+import { shortName } from '../format';
+import { AutoTextarea } from './AutoTextarea';
 import { BackIcon } from './CreatureList';
 import { CreatureIcon } from './CreatureIcon';
 
@@ -11,8 +13,6 @@ interface Props {
   onBack: () => void;
   onSave: (text: string) => void;
 }
-
-const MAX_LENGTH = 1000;
 
 /** 黒のいきものが大きくなったときの自分に向けて、言葉を書き残す */
 export function MessageForm({ creature, draft, onDraftChange, onBack, onSave }: Props) {
@@ -39,7 +39,7 @@ export function MessageForm({ creature, draft, onDraftChange, onBack, onSave }: 
         <div className="message-target">
           <CreatureIcon kind={creature.kind} shape={creature.shape} size={64} seed={creature.id} />
           <p>
-            「{creature.name}」が
+            「{shortName(creature.name)}」が
             <br />
             大きくなったときの自分へ
           </p>
@@ -48,11 +48,9 @@ export function MessageForm({ creature, draft, onDraftChange, onBack, onSave }: 
           <label className="field-hint" htmlFor="self-message">
             そばにいる人に声をかけるように、書いてみてください。
           </label>
-          <textarea
+          <AutoTextarea
             id="self-message"
-            className="input input--area"
             rows={6}
-            maxLength={MAX_LENGTH}
             value={text}
             onChange={(e) => {
               setText(e.target.value);

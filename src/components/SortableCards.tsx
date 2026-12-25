@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Creature } from '../types';
+import { shortName } from '../format';
 import { CreatureIcon } from './CreatureIcon';
 
 interface Props {
@@ -239,7 +240,7 @@ export function SortableCards({ list, selectedBlackId, sorting, onStartSorting, 
           {sorting && (
             <button
               className="grip"
-              aria-label={`「${c.name}」を動かす（上下の矢印キーでも動かせます）`}
+              aria-label={`「${shortName(c.name)}」を動かす（上下の矢印キーでも動かせます）`}
               onPointerDown={(e) => press(e, i, true)}
               onKeyDown={(e) => nudge(e, i)}
             >

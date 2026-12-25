@@ -20,3 +20,19 @@ export function formatTime(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '—' : TIME.format(d);
 }
+
+const SHORT_LENGTH = 60;
+
+/** 長い文章のいきものを、記録や見出しの中で呼ぶための短い名前。書き出しの1行だけを使う */
+export function shortName(name: string): string {
+  const text = name.trim();
+  const line = text.split('\n', 1)[0].trimEnd();
+  const chars = Array.from(line);
+  if (chars.length > SHORT_LENGTH) return `${chars.slice(0, SHORT_LENGTH).join('')}…`;
+  return line === text ? line : `${line}…`;
+}
+
+/** 詳細で、見出しではなく文章として見せたほうが読みやすい長さか */
+export function isLongText(name: string): boolean {
+  return name.includes('\n') || Array.from(name).length > SHORT_LENGTH;
+}
