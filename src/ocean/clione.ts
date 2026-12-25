@@ -183,26 +183,41 @@ export function drawHalo(ctx: CanvasRenderingContext2D, p: CreatureDrawParams, p
   }
 }
 
+interface FaceOptions {
+  /** 中心から目までの距離 */
+  gap?: number;
+  /** 目の大きさ */
+  scale?: number;
+  /** 口を描くか */
+  mouth?: boolean;
+}
+
 /** 目・まばたき・口。y は目の高さ */
-export function drawFace(ctx: CanvasRenderingContext2D, p: CreatureDrawParams, pal: Palette, y: number) {
+export function drawFace(
+  ctx: CanvasRenderingContext2D,
+  p: CreatureDrawParams,
+  pal: Palette,
+  y: number,
+  { gap = 8.6, scale = 1, mouth = true }: FaceOptions = {},
+) {
   const look = p.look ?? 0;
   const fx = look * 2.2;
   const blink = blinkAmount(p.t);
   ctx.fillStyle = pal.eye;
-  for (const ex of [-8.6, 8.6]) {
+  for (const ex of [-gap, gap]) {
     ctx.beginPath();
-    ctx.ellipse(ex + fx, y, 2.1, 2.7 * (1 - blink * 0.85), 0, 0, Math.PI * 2);
+    ctx.ellipse(ex + fx, y, 2.1 * scale, 2.7 * scale * (1 - blink * 0.85), 0, 0, Math.PI * 2);
     ctx.fill();
   }
   if (pal.eyeShine && blink < 0.3) {
     ctx.fillStyle = pal.eyeShine;
-    for (const ex of [-8.6, 8.6]) {
+    for (const ex of [-gap, gap]) {
       ctx.beginPath();
-      ctx.arc(ex + fx - 0.6, y - 1, 0.6, 0, Math.PI * 2);
+      ctx.arc(ex + fx - 0.6 * scale, y - scale, 0.6 * scale, 0, Math.PI * 2);
       ctx.fill();
     }
   }
-  if (pal.mouth) {
+  if (pal.mouth && mouth) {
     ctx.beginPath();
     ctx.arc(fx, y + 2.6, 3.6, Math.PI * 0.2, Math.PI * 0.8);
     ctx.strokeStyle = pal.mouth;
@@ -210,6 +225,7 @@ export function drawFace(ctx: CanvasRenderingContext2D, p: CreatureDrawParams, p
     ctx.lineWidth = 1;
     ctx.lineCap = 'round';
     ctx.stroke();
+    ctx.globalAlpha = p.alpha;
   }
 }
 
@@ -345,7 +361,7 @@ export function drawClione(ctx: CanvasRenderingContext2D, p: CreatureDrawParams)
 }
 
 /** 数秒に一度、ゆっくりまばたきする */
-function blinkAmount(t: number): number {
+export function blinkAmount(t: number): number {
   const period = 5.3;
   const x = ((t % period) + period) % period;
   if (x > 0.22) return 0;
