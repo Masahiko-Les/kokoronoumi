@@ -520,7 +520,7 @@ button:disabled { cursor: default; }
 .chip--pick.is-active { background: rgba(255, 255, 255, 0.18); color: var(--ink); border-color: rgba(230, 250, 255, 0.6); }
 
 .add-btn {
-  margin: 16px auto 0;
+  margin: 0 auto 12px;
   display: block;
   width: 100%;
   padding: 14px;
