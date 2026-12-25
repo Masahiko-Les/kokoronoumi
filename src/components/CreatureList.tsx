@@ -60,13 +60,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
                 onClick={() => onSelect(c)}
               >
                 <CreatureIcon kind={c.kind} shape={c.shape} size={52} seed={c.id} />
-                <span className="creature-card__body">
-                  <span className="creature-card__top">
-                    <span className="creature-card__name">{c.name}</span>
-                    <span className="chip">{c.species}</span>
-                  </span>
-                  <span className="creature-card__content">{c.content || '—'}</span>
-                </span>
+                <span className="creature-card__name">{c.name}</span>
                 <ChevronIcon />
               </button>
             </li>

@@ -2,22 +2,25 @@ import { useState } from 'react';
 import {
   SHAPE_LABELS,
   SHAPE_LIST,
-  SPECIES_LIST,
   type Creature,
   type CreatureKind,
   type CreatureShape,
-  type CreatureSpecies,
 } from '../types';
 import { BackIcon } from './CreatureList';
 import { CreatureIcon } from './CreatureIcon';
 
 export interface CreatureDraft {
   name: string;
-  species: CreatureSpecies;
   kind: CreatureKind;
   shape: CreatureShape;
   content: string;
 }
+
+const PROMPTS: Record<CreatureKind, { question: string; example: string }> = {
+  white: { question: 'あなたを支えているものは？', example: '例：ゆっくりお風呂に入る' },
+  black: { question: 'あなたを生きづらくしているものは？', example: '例：人と比べてしまう' },
+};
+const MAX_LENGTH = 60;
 
 interface Props {
   initial?: Creature;
@@ -30,7 +33,6 @@ interface Props {
 
 export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, onSubmit }: Props) {
   const [name, setName] = useState(initial?.name ?? '');
-  const [species, setSpecies] = useState<CreatureSpecies>(initial?.species ?? (kind === 'white' ? '行動' : '思考'));
   const [k, setK] = useState<CreatureKind>(initial?.kind ?? kind);
   const [shape, setShape] = useState<CreatureShape>(initial?.shape ?? 'clione');
   const [content, setContent] = useState(initial?.content ?? '');
@@ -41,7 +43,7 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
     e.preventDefault();
     setTouched(true);
     if (!valid) return;
-    onSubmit({ name: name.trim(), species, kind: k, shape, content: content.trim() });
+    onSubmit({ name: name.trim(), kind: k, shape, content: content.trim() });
   };
 
   return (
@@ -94,46 +96,31 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
         )}
 
         <label className="field">
-          <span className="field-label">名前</span>
-          <input
-            className="input"
-            value={name}
-            maxLength={30}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={() => setTouched(true)}
-            placeholder={k === 'white' ? '例：深呼吸' : '例：先回りの心配'}
-          />
-          {touched && !valid && <span className="field-error">名前を入力してください</span>}
-        </label>
-
-        <div className="field">
-          <span className="field-label">内容の種類</span>
-          <div className="chip-picker">
-            {SPECIES_LIST.map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`chip chip--pick ${species === s ? 'is-active' : ''}`}
-                onClick={() => setSpecies(s)}
-                aria-pressed={species === s}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <label className="field">
-          <span className="field-label">思考・言葉・行動などの内容</span>
+          <span className="field-label field-label--question">{PROMPTS[k].question}</span>
           <textarea
             className="input input--area"
-            value={content}
-            maxLength={200}
-            rows={3}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder={k === 'white' ? '例：ゆっくり3回、息を吐いてみる。' : '例：まだ起きていないことを考えてしまう。'}
+            rows={2}
+            value={name}
+            maxLength={MAX_LENGTH}
+            onChange={(e) => setName(e.target.value.replace(/\n/g, ''))}
+            placeholder={PROMPTS[k].example}
           />
+          {touched && !valid && <span className="field-error">ひとこと書いてみてください</span>}
         </label>
+
+        {/* 以前の登録画面で書いた内容があるときだけ、直したり消したりできるようにする */}
+        {initial?.content && (
+          <label className="field">
+            <span className="field-label">以前に書いた内容</span>
+            <textarea
+              className="input input--area"
+              rows={3}
+              value={content}
+              maxLength={200}
+              onChange={(e) => setContent(e.target.value)}
+            />
+          </label>
+        )}
 
         <div className="form-actions">
           <button type="submit" className="primary-btn">

@@ -1,5 +1,5 @@
-import { SHAPE_LIST, type AppData } from './types';
-import { createSeedCreatures, defaultShape } from './data/seed';
+import { SHAPE_LIST, type AppData, type Creature } from './types';
+import { createSeedCreatures, defaultShape, isOldSampleContent } from './data/seed';
 
 const KEY = 'kokoro-no-umi:v1';
 const INTRO_KEY = 'kokoro-no-umi:intro-seen';
@@ -18,6 +18,16 @@ export function createInitialData(): AppData {
   };
 }
 
+/** 以前の形式で保存された生物を、今の形にそろえる */
+function upgradeCreature(c: Creature): Creature {
+  const content = c.content ?? '';
+  return {
+    ...c,
+    shape: SHAPE_LIST.includes(c.shape) ? c.shape : defaultShape(c.id),
+    content: isOldSampleContent(c.id, content) ? '' : content,
+  };
+}
+
 export function loadData(): AppData {
   try {
     const raw = localStorage.getItem(KEY);
@@ -28,7 +38,7 @@ export function loadData(): AppData {
       ...base,
       ...parsed,
       creatures: Array.isArray(parsed.creatures)
-        ? parsed.creatures.map((c) => (SHAPE_LIST.includes(c.shape) ? c : { ...c, shape: defaultShape(c.id) }))
+        ? parsed.creatures.map(upgradeCreature)
         : base.creatures,
       stateRecords: Array.isArray(parsed.stateRecords) ? parsed.stateRecords : [],
       careRecords: Array.isArray(parsed.careRecords) ? parsed.careRecords : [],
