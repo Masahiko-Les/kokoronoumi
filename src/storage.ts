@@ -3,7 +3,7 @@ import { createSeedCreatures, defaultShape } from './data/seed';
 
 const KEY = 'kokoro-no-umi:v1';
 const INTRO_KEY = 'kokoro-no-umi:intro-seen';
-const MAX_RECORDS = 1000;
+const MAX_RECORDS = 10000;
 
 export function createInitialData(): AppData {
   return {
@@ -13,6 +13,7 @@ export function createInitialData(): AppData {
     whiteUpdatedAt: null,
     stateRecords: [],
     careRecords: [],
+    diary: [],
     selectedBlackId: null,
   };
 }
@@ -31,6 +32,7 @@ export function loadData(): AppData {
         : base.creatures,
       stateRecords: Array.isArray(parsed.stateRecords) ? parsed.stateRecords : [],
       careRecords: Array.isArray(parsed.careRecords) ? parsed.careRecords : [],
+      diary: Array.isArray(parsed.diary) ? parsed.diary : [],
       white:
         typeof parsed.white === 'number'
           ? Math.min(100, Math.max(0, Math.round(parsed.white)))
@@ -42,7 +44,8 @@ export function loadData(): AppData {
   }
 }
 
-export function saveData(data: AppData): void {
+/** 保存できたかどうかを返す */
+export function saveData(data: AppData): boolean {
   try {
     const trimmed: AppData = {
       ...data,
@@ -50,8 +53,10 @@ export function saveData(data: AppData): void {
       careRecords: data.careRecords.slice(-MAX_RECORDS),
     };
     localStorage.setItem(KEY, JSON.stringify(trimmed));
+    return true;
   } catch {
     // 容量不足などで保存できない場合も、アプリの動作は止めない
+    return false;
   }
 }
 

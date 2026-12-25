@@ -1,0 +1,300 @@
+import { useMemo, useState } from 'react';
+import {
+  FEELING_LABELS,
+  type AppData,
+  type CareRecord,
+  type Creature,
+  type DiaryPost,
+  type DiarySubject,
+  type StateRecord,
+} from '../types';
+import { formatDay, formatTime } from '../format';
+
+export interface DiaryDraft {
+  text: string;
+  about: DiarySubject | null;
+}
+
+export type RecordType = 'post' | 'state' | 'care';
+
+type Entry =
+  | { type: 'post'; id: string; at: string; post: DiaryPost }
+  | { type: 'state'; id: string; at: string; state: StateRecord }
+  | { type: 'care'; id: string; at: string; care: CareRecord };
+
+interface Props {
+  data: AppData;
+  draft: DiaryDraft;
+  onDraftChange: (draft: DiaryDraft) => void;
+  onPost: () => void;
+  onEdit: (id: string, text: string) => void;
+  onDelete: (type: RecordType, id: string) => void;
+}
+
+const PAGE = 50;
+const MAX_LENGTH = 5000;
+
+/** 書いたこと・心の状態・寄り添いを、新しい順に並べたタイムライン */
+export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete }: Props) {
+  const [limit, setLimit] = useState(PAGE);
+  const [picking, setPicking] = useState(false);
+  const { diary, stateRecords, careRecords } = data;
+
+  const entries = useMemo<Entry[]>(
+    () =>
+      [
+        ...diary.map((post): Entry => ({ type: 'post', id: post.id, at: post.createdAt, post })),
+        ...stateRecords.map((state): Entry => ({ type: 'state', id: state.id, at: state.recordedAt, state })),
+        ...careRecords.map((care): Entry => ({ type: 'care', id: care.id, at: care.createdAt, care })),
+      ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)),
+    [diary, stateRecords, careRecords],
+  );
+
+  const days: { day: string; entries: Entry[] }[] = [];
+  for (const e of entries.slice(0, limit)) {
+    const day = formatDay(e.at);
+    const last = days[days.length - 1];
+    if (last?.day === day) last.entries.push(e);
+    else days.push({ day, entries: [e] });
+  }
+
+  return (
+    <main className="screen">
+      <div className="screen-scroll">
+        <h1 className="screen-title">日記</h1>
+
+        <form
+          className="composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!draft.text.trim()) return;
+            setPicking(false);
+            onPost();
+          }}
+        >
+          <textarea
+            className="input input--area"
+            rows={3}
+            maxLength={MAX_LENGTH}
+            value={draft.text}
+            onChange={(e) => onDraftChange({ ...draft, text: e.target.value })}
+            placeholder="今、思っていることを書いてみる"
+            aria-label="日記の本文"
+          />
+          {picking && (
+            <SubjectPicker
+              creatures={data.creatures}
+              selected={draft.about?.id ?? null}
+              onPick={(about) => {
+                onDraftChange({ ...draft, about });
+                setPicking(false);
+              }}
+            />
+          )}
+          <div className="composer-foot">
+            {draft.about ? (
+              <button
+                type="button"
+                className={`subject subject--${draft.about.kind}`}
+                onClick={() => onDraftChange({ ...draft, about: null })}
+                aria-label={`「${draft.about.name}」について書くのをやめる`}
+              >
+                <span className="subject-name">{draft.about.name}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            ) : (
+              <button type="button" className="subject-add" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+                {picking ? '選ばずに書く' : '＋ 生物について書く'}
+              </button>
+            )}
+            <button type="submit" className="post-btn" disabled={!draft.text.trim()}>
+              書き記す
+            </button>
+          </div>
+        </form>
+
+        {entries.length === 0 && (
+          <p className="empty diary-empty">
+            ここに、書いたことや
+            <br />
+            そのときの生きづらさが並んでいきます。
+          </p>
+        )}
+
+        {days.map((d) => (
+          <section key={d.day} className="day">
+            <h2 className="day-title">{d.day}</h2>
+            <ul className="timeline">
+              {d.entries.map((e) => (
+                <TimelineItem key={`${e.type}-${e.id}`} entry={e} onEdit={onEdit} onDelete={onDelete} />
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        {entries.length > limit && (
+          <button className="add-btn" onClick={() => setLimit((n) => n + PAGE)}>
+            もっと前を見る
+          </button>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function SubjectPicker({
+  creatures,
+  selected,
+  onPick,
+}: {
+  creatures: Creature[];
+  selected: string | null;
+  onPick: (s: DiarySubject) => void;
+}) {
+  if (creatures.length === 0) return <p className="empty">まだ生物がいません。</p>;
+  return (
+    <div className="subject-picker">
+      {(['white', 'black'] as const).map((kind) => (
+        <div key={kind} className="chip-picker">
+          {creatures
+            .filter((c) => c.kind === kind)
+            .map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`subject subject--${kind}`}
+                aria-pressed={selected === c.id}
+                onClick={() => onPick({ id: c.id, name: c.name, kind })}
+              >
+                <span className="subject-name">{c.name}</span>
+              </button>
+            ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TimelineItem({
+  entry,
+  onEdit,
+  onDelete,
+}: {
+  entry: Entry;
+  onEdit: Props['onEdit'];
+  onDelete: Props['onDelete'];
+}) {
+  const [menu, setMenu] = useState<'closed' | 'open' | 'confirm'>('closed');
+  const [editing, setEditing] = useState<string | null>(null);
+
+  return (
+    <li className={`entry entry--${entry.type}`}>
+      <div className="entry-head">
+        <time dateTime={entry.at}>{formatTime(entry.at)}</time>
+        {entry.type === 'post' && entry.post.about && (
+          <span className={`subject subject--${entry.post.about.kind}`}>
+            <span className="subject-name">{entry.post.about.name}</span>
+          </span>
+        )}
+        <button
+          className="entry-more"
+          aria-label="この記録の操作"
+          aria-expanded={menu !== 'closed'}
+          onClick={() => setMenu((m) => (m === 'closed' ? 'open' : 'closed'))}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.5" />
+            <circle cx="12" cy="12" r="1.5" />
+            <circle cx="19" cy="12" r="1.5" />
+          </svg>
+        </button>
+      </div>
+
+      {entry.type === 'post' &&
+        (editing === null ? (
+          <p className="entry-text">{entry.post.text}</p>
+        ) : (
+          <div className="entry-edit">
+            <textarea
+              className="input input--area"
+              rows={4}
+              maxLength={MAX_LENGTH}
+              value={editing}
+              onChange={(e) => setEditing(e.target.value)}
+              aria-label="日記を編集"
+            />
+            <div className="entry-actions">
+              <button
+                className="ghost-btn"
+                disabled={!editing.trim()}
+                onClick={() => {
+                  onEdit(entry.id, editing.trim());
+                  setEditing(null);
+                }}
+              >
+                保存
+              </button>
+              <button className="ghost-btn" onClick={() => setEditing(null)}>
+                やめる
+              </button>
+            </div>
+          </div>
+        ))}
+
+      {entry.type === 'state' && (
+        <>
+          <div className="entry-ratio">
+            <span>
+              生きづらさ<b>{100 - entry.state.white}%</b>
+            </span>
+            <span>
+              生きやすさ<b>{entry.state.white}%</b>
+            </span>
+          </div>
+          <div className="entry-bar" aria-hidden="true">
+            <span style={{ width: `${100 - entry.state.white}%` }} />
+          </div>
+        </>
+      )}
+
+      {entry.type === 'care' && (
+        <p className="entry-care">
+          「{entry.care.whiteName}」が「{entry.care.blackName}」に寄り添いました
+          <span className="chip">{FEELING_LABELS[entry.care.feeling]}</span>
+        </p>
+      )}
+
+      {menu !== 'closed' && editing === null && (
+        <div className="entry-actions">
+          {menu === 'open' ? (
+            <>
+              {entry.type === 'post' && (
+                <button
+                  className="ghost-btn"
+                  onClick={() => {
+                    setEditing(entry.post.text);
+                    setMenu('closed');
+                  }}
+                >
+                  編集
+                </button>
+              )}
+              <button className="ghost-btn" onClick={() => setMenu('confirm')}>
+                削除
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="ghost-btn ghost-btn--danger" onClick={() => onDelete(entry.type, entry.id)}>
+                この記録を削除する
+              </button>
+              <button className="ghost-btn" onClick={() => setMenu('closed')}>
+                やめる
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}

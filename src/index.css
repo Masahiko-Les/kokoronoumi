@@ -11,6 +11,7 @@
   --glow: 0 0 18px rgba(170, 240, 255, 0.55);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tab-h: 56px;
   color-scheme: dark;
   font-family: var(--sans);
   font-weight: 300;
@@ -51,7 +52,8 @@ button:disabled { cursor: default; }
   visibility: hidden;
   pointer-events: none;
   padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* 生物や境界線が、下のタブに隠れないようにする */
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tab-h));
 }
 
 .stage {
@@ -279,7 +281,6 @@ button:disabled { cursor: default; }
   transition: opacity 0.8s ease;
   z-index: 5;
 }
-.corner-btn--left { left: 14px; }
 .corner-btn--right { right: 14px; }
 .corner-btn.is-visible { opacity: 0.75; pointer-events: auto; }
 
@@ -330,7 +331,7 @@ button:disabled { cursor: default; }
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.8s ease, transform 0.8s ease;
-  z-index: 6;
+  z-index: 12;
 }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
@@ -597,31 +598,13 @@ button:disabled { cursor: default; }
 }
 .option-btn:active { background: rgba(255, 255, 255, 0.18); }
 
-/* この海について */
+/* 説明文 */
 .prose { padding: 0 6px; font-size: 13px; line-height: 2; letter-spacing: 0.05em; color: var(--ink-soft); }
 .prose p { margin: 0 0 14px; }
 .prose strong { color: var(--ink); font-weight: 400; }
 .howto { margin: 0 0 16px; padding-left: 1.2em; }
 .howto li { margin-bottom: 4px; }
 .disclaimer { font-size: 11.5px; padding: 12px 14px; border-radius: 16px; background: rgba(0, 20, 45, 0.25); border: 1px solid rgba(255, 255, 255, 0.08); }
-.reset { text-align: center; margin-top: 8px; }
-.log { padding: 0 4px; }
-.log-list { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.log-item {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 10px;
-  align-items: center;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 13px;
-}
-.log-item--state { grid-template-columns: auto 1fr; }
-.log-date { grid-column: 1 / -1; font-family: var(--num); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-faint); }
-.log-main { letter-spacing: 0.06em; }
-.log-bar { width: 6px; height: 28px; border-radius: 3px; background: rgba(4, 16, 40, 0.6); position: relative; overflow: hidden; }
-.log-bar span { position: absolute; left: 0; right: 0; top: 0; background: rgba(230, 252, 255, 0.85); }
 
 @media (prefers-reduced-motion: reduce) {
   .boundary-handle { animation: none; }
@@ -652,3 +635,120 @@ button:disabled { cursor: default; }
   border-color: rgba(220, 248, 255, 0.6);
   box-shadow: 0 0 16px rgba(170, 240, 255, 0.22);
 }
+
+/* ---- 下のタブ ---- */
+.tab-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--tab-h) + var(--safe-bottom));
+  padding: 0 max(8px, calc(50% - 240px)) var(--safe-bottom);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: rgba(5, 32, 66, 0.55);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.8s ease, visibility 0s 0.8s;
+  z-index: 9;
+}
+.tab-bar.is-visible { opacity: 1; visibility: visible; transition: opacity 0.8s ease; }
+/* 日記と設定では、後ろを流れる文字と重なって見えないように濃くする */
+.tab-bar--solid { background: rgba(6, 30, 60, 0.96); }
+.tab-bar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: rgba(225, 245, 255, 0.6);
+  transition: color 0.3s;
+}
+.tab-bar .is-active { color: #fff; text-shadow: 0 0 12px rgba(170, 240, 255, 0.7); }
+
+/* ---- 日記・設定の画面 ---- */
+.screen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(14, 78, 116, 0.82), rgba(5, 30, 62, 0.88));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  animation: message-in 0.5s ease both;
+  z-index: 8;
+}
+.screen-scroll {
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: calc(var(--safe-top) + 18px) max(16px, calc(50% - 264px)) calc(var(--safe-bottom) + var(--tab-h) + 28px);
+}
+.screen-title { margin: 0 0 18px; text-align: center; font-family: var(--serif); font-weight: 300; font-size: 18px; line-height: 40px; letter-spacing: 0.16em; }
+.screen-head { display: flex; align-items: flex-start; }
+.screen-head .screen-title { flex: 1; }
+
+.composer { display: grid; gap: 10px; margin-bottom: 28px; }
+.composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.post-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  color: #0b3558;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(210, 245, 255, 0.88));
+  transition: opacity 0.3s;
+}
+.post-btn:disabled { opacity: 0.35; }
+.subject-add { min-height: 44px; font-size: 13px; letter-spacing: 0.04em; color: var(--ink-soft); }
+.subject-picker { display: grid; gap: 12px; padding: 4px 0; }
+.subject {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+}
+button.subject { padding: 8px 14px; font-size: 13px; }
+.subject-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subject--white { background: rgba(236, 251, 255, 0.9); border: 1px solid #fff; color: #0c2c48; }
+.subject--black { background: rgba(8, 18, 44, 0.85); border: 1px solid rgba(150, 210, 255, 0.5); color: #e2f2ff; }
+
+.diary-empty { line-height: 2; padding: 32px 0; }
+.day { margin-bottom: 26px; }
+.day-title { margin: 0 2px 10px; font-size: 12.5px; font-weight: 400; letter-spacing: 0.06em; color: var(--ink-soft); }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.entry { min-width: 0; padding: 4px 16px 14px; border-radius: 20px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); }
+.entry-head { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.entry-head time { flex: none; font-family: var(--num); font-size: 13px; font-weight: 300; letter-spacing: 0.04em; color: var(--ink-soft); }
+.entry-more { flex: none; width: 44px; height: 40px; margin: 0 -14px 0 auto; display: grid; place-items: center; color: var(--ink-soft); }
+.entry-text { margin: 0; font-size: 15px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.entry-edit { display: grid; gap: 10px; }
+.entry-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.entry-edit .entry-actions { margin-top: 0; }
+.entry-actions .ghost-btn:disabled { opacity: 0.4; }
+.entry-ratio { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-soft); }
+.entry-ratio b { margin-left: 8px; font-family: var(--num); font-weight: 300; font-size: 22px; color: var(--ink); }
+.entry-bar { height: 5px; margin-top: 8px; border-radius: 3px; background: rgba(232, 252, 255, 0.88); overflow: hidden; }
+.entry-bar span { display: block; height: 100%; background: #0a1a40; }
+.entry-care { margin: 0; font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
+.entry-care .chip { margin-left: 8px; font-size: 11.5px; line-height: 1.5; }
+
+.settings-list { list-style: none; margin: 0; padding: 0; border-radius: 20px; overflow: hidden; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); }
+.settings-list li + li { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.settings-list button { width: 100%; min-height: 56px; padding: 0 16px 0 20px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; letter-spacing: 0.04em; text-align: left; }
+.settings-list button:active { background: rgba(255, 255, 255, 0.1); }
+.danger-item { padding: 16px 18px 18px; margin-bottom: 14px; border-radius: 20px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); }

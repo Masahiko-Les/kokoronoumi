@@ -10,16 +10,19 @@ import { CreatureList } from './components/CreatureList';
 import { CreatureDetail } from './components/CreatureDetail';
 import { CreatureForm, type CreatureDraft } from './components/CreatureForm';
 import { Reflection } from './components/Reflection';
-import { About } from './components/About';
+import { Diary, type DiaryDraft, type RecordType } from './components/Diary';
+import { Settings } from './components/Settings';
+import { TabBar, type Tab } from './components/TabBar';
 
 type View =
   | { name: 'list'; kind: CreatureKind; slow?: boolean }
   | { name: 'detail'; id: string }
-  | { name: 'form'; kind: CreatureKind; editId?: string; careFor?: string; back: View }
-  | { name: 'about' };
+  | { name: 'form'; kind: CreatureKind; editId?: string; careFor?: string; back: View };
 
 /** 割合を受け止める言葉を見せてから、一覧へ移るまでの時間 */
 const CONFIRM_MS = 3200;
+
+const EMPTY_DRAFT: DiaryDraft = { text: '', about: null };
 
 interface CareSession {
   blackId: string;
@@ -35,6 +38,8 @@ export default function App() {
   // 案内は初めて開いたときだけ。2回目からはすぐに海を見せる
   const [showIntro] = useState(() => !hasSeenIntro());
   const [started, setStarted] = useState(!showIntro);
+  const [tab, setTab] = useState<Tab>('sea');
+  const [draft, setDraft] = useState<DiaryDraft>(EMPTY_DRAFT);
   const [mode, setMode] = useState<OceanMode>('free');
   const [view, setViewState] = useState<View | null>(null);
   const [lastView, setLastView] = useState<View | null>(null);
@@ -48,6 +53,9 @@ export default function App() {
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
   const [insets, setInsets] = useState<Insets>({ top: 0, bottom: 0 });
 
+  // 言葉を見せている間の記録。触れ直して調整したときは、同じ記録を書き換える
+  const pendingStateId = useRef<string | null>(null);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const insetProbe = useRef<HTMLDivElement>(null);
@@ -56,7 +64,7 @@ export default function App() {
 
   // ---- 永続化
   useEffect(() => {
-    saveData(data);
+    if (!saveData(data)) setToast('端末の空きが足りず、保存できませんでした');
   }, [data]);
 
   // ---- 画面サイズとセーフエリア
@@ -117,15 +125,20 @@ export default function App() {
     return () => window.clearTimeout(tm);
   }, [toast]);
 
+  const settle = useCallback(() => {
+    setConfirmed(false);
+    pendingStateId.current = null;
+  }, []);
+
   // ---- 割合が決まったら、言葉を見せたあと一覧へゆっくり移る
   useEffect(() => {
     if (!confirmed) return;
     const tm = window.setTimeout(() => {
-      setConfirmed(false);
+      settle();
       setView({ name: 'list', kind: 'white', slow: true });
     }, CONFIRM_MS);
     return () => window.clearTimeout(tm);
-  }, [confirmed, setView]);
+  }, [confirmed, settle, setView]);
 
   const lineY = boundaryY(size.h, insets, data.white);
 
@@ -155,25 +168,52 @@ export default function App() {
   const onRatioChange = useCallback((white: number) => {
     setData((d) => ({ ...d, white }));
   }, []);
-  const onRatioCommit = useCallback((white: number, changed: boolean) => {
-    if (!changed) return;
-    const now = new Date().toISOString();
-    setData((d) => ({
-      ...d,
-      white,
-      whiteUpdatedAt: now,
-      stateRecords: [...d.stateRecords, { id: newId('s'), white, recordedAt: now }],
-    }));
-  }, []);
-
   const onRatioGrab = useCallback(() => {
     setConfirmed(false);
     setToast(null);
   }, []);
-  const onRatioConfirm = useCallback(() => {
+  const onRatioConfirm = useCallback((white: number) => {
+    const now = new Date().toISOString();
+    const pending = pendingStateId.current;
+    const id = pending ?? newId('s');
+    pendingStateId.current = id;
+    setData((d) => ({
+      ...d,
+      white,
+      whiteUpdatedAt: now,
+      stateRecords: [...d.stateRecords.filter((r) => r.id !== id), { id, white, recordedAt: now }],
+    }));
     setToast(null);
     setConfirmed(true);
   }, []);
+
+  // ---- タブ
+  const selectTab = (next: Tab) => {
+    settle();
+    setToast(null);
+    // 海を離れるときと、海のタブをもう一度押したときは、自由に泳ぐ海に戻す
+    if (next !== 'sea' || tab === 'sea') setMode('free');
+    setTab(next);
+  };
+
+  // ---- 日記
+  const postDiary = () => {
+    const now = new Date().toISOString();
+    const post = { id: newId('d'), text: draft.text.trim(), about: draft.about, createdAt: now, updatedAt: now };
+    setData((d) => ({ ...d, diary: [...d.diary, post] }));
+    setDraft(EMPTY_DRAFT);
+  };
+  const editDiary = (id: string, text: string) => {
+    const updatedAt = new Date().toISOString();
+    setData((d) => ({ ...d, diary: d.diary.map((p) => (p.id === id ? { ...p, text, updatedAt } : p)) }));
+  };
+  const deleteRecord = (type: RecordType, id: string) => {
+    setData((d) => {
+      if (type === 'post') return { ...d, diary: d.diary.filter((p) => p.id !== id) };
+      if (type === 'state') return { ...d, stateRecords: d.stateRecords.filter((r) => r.id !== id) };
+      return { ...d, careRecords: d.careRecords.filter((r) => r.id !== id) };
+    });
+  };
 
   // ---- 生物の登録・編集・削除
   const saveCreature = (draft: CreatureDraft, editId?: string): Creature => {
@@ -302,19 +342,6 @@ export default function App() {
           />
         );
       }
-      case 'about':
-        return (
-          <About
-            stateRecords={data.stateRecords}
-            careRecords={data.careRecords}
-            onClose={closeSheet}
-            onReset={() => {
-              setData(createInitialData());
-              setView(null);
-              setMode('free');
-            }}
-          />
-        );
     }
   };
 
@@ -350,31 +377,15 @@ export default function App() {
         height={size.h}
         insets={insets}
         onChange={onRatioChange}
-        onCommit={onRatioCommit}
         confirmed={confirmed}
         onGrab={onRatioGrab}
         onConfirm={onRatioConfirm}
       />
 
       <button
-        className={`corner-btn corner-btn--left ${mode === 'state' && !view ? 'is-visible' : ''}`}
-        onClick={() => {
-          setConfirmed(false);
-          setView({ name: 'about' });
-        }}
-        aria-label="この海について・記録"
-        tabIndex={mode === 'state' ? 0 : -1}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.1" />
-          <path d="M12 11v5.5M12 7.6v.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-      </button>
-
-      <button
         className={`corner-btn corner-btn--right ${mode === 'state' && !view ? 'is-visible' : ''}`}
         onClick={() => {
-          setConfirmed(false);
+          settle();
           setMode('free');
         }}
         aria-label="生物たちを自由に泳がせる"
@@ -404,6 +415,31 @@ export default function App() {
           </>
         )}
       </div>
+
+      {tab === 'diary' && (
+        <Diary
+          data={data}
+          draft={draft}
+          onDraftChange={setDraft}
+          onPost={postDiary}
+          onEdit={editDiary}
+          onDelete={deleteRecord}
+        />
+      )}
+      {tab === 'settings' && (
+        <Settings
+          onClearRecords={() => {
+            setData((d) => ({ ...d, diary: [], stateRecords: [], careRecords: [] }));
+            setToast('日記と記録を削除しました');
+          }}
+          onResetAll={() => {
+            setData(createInitialData());
+            setDraft(EMPTY_DRAFT);
+            setToast('すべてのデータを削除しました');
+          }}
+        />
+      )}
+      <TabBar tab={tab} visible={started && !care} onSelect={selectTab} />
 
       <div className={`toast ${toast ? 'is-visible' : ''}`} role="status">
         {toast}
