@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OceanEngine, type OceanMode } from './ocean/engine';
 import { boundaryY, type Insets } from './ocean/layout';
-import { createInitialData, loadData, newId, saveData } from './storage';
+import { createInitialData, hasSeenIntro, loadData, markIntroSeen, newId, saveData } from './storage';
 import type { AppData, Creature, CreatureKind, Feeling } from './types';
-import { TitleScreen } from './components/TitleScreen';
+import { Intro } from './components/Intro';
 import { StateOverlay } from './components/StateOverlay';
 import { Sheet } from './components/Sheet';
 import { CreatureList } from './components/CreatureList';
@@ -32,7 +32,9 @@ interface CareSession {
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadData());
-  const [started, setStarted] = useState(false);
+  // 案内は初めて開いたときだけ。2回目からはすぐに海を見せる
+  const [showIntro] = useState(() => !hasSeenIntro());
+  const [started, setStarted] = useState(!showIntro);
   const [mode, setMode] = useState<OceanMode>('free');
   const [view, setViewState] = useState<View | null>(null);
   const [lastView, setLastView] = useState<View | null>(null);
@@ -99,7 +101,7 @@ export default function App() {
     engineRef.current?.setInsets(insets);
   }, [insets]);
   useEffect(() => {
-    // タイトル画面では海だけを見せ、始まってから生物たちが現れる
+    // 初回の案内では海だけを見せ、始まってから生物たちが現れる
     engineRef.current?.setCreatures(started ? data.creatures : []);
   }, [data.creatures, started]);
   useEffect(() => {
@@ -331,7 +333,15 @@ export default function App() {
         <canvas ref={canvasRef} className="ocean-canvas" />
       </div>
 
-      <TitleScreen leaving={started} onStart={() => setStarted(true)} />
+      {showIntro && (
+        <Intro
+          leaving={started}
+          onFinish={() => {
+            markIntroSeen();
+            setStarted(true);
+          }}
+        />
+      )}
 
       <StateOverlay
         visible={mode === 'state' && !view}
