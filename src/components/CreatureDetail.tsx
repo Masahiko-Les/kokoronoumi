@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Creature } from '../types';
 import { CreatureIcon } from './CreatureIcon';
 import { BackIcon, CloseIcon } from './CreatureList';
+import { needsSupport } from '../data/support';
+import { SupportNote } from './Support';
 import { formatDateTime } from '../format';
 
 interface Props {
@@ -14,6 +16,7 @@ interface Props {
   onChooseWhite: (white: Creature) => void;
   onCreateWhite: () => void;
   onWriteMessage: () => void;
+  onOpenSupport: () => void;
 }
 
 export function CreatureDetail({
@@ -26,6 +29,7 @@ export function CreatureDetail({
   onChooseWhite,
   onCreateWhite,
   onWriteMessage,
+  onOpenSupport,
 }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -53,6 +57,7 @@ export function CreatureDetail({
               <p>{creature.message}</p>
             </section>
           )}
+          {needsSupport(creature) && <SupportNote onOpen={onOpenSupport} />}
           {creature.content && <p className="detail-content">{creature.content}</p>}
           <p className="detail-meta">
             作成 {formatDateTime(creature.createdAt)}

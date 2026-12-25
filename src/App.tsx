@@ -9,6 +9,8 @@ import { Sheet } from './components/Sheet';
 import { CreatureList } from './components/CreatureList';
 import { CreatureDetail } from './components/CreatureDetail';
 import { CreatureForm, type CreatureDraft } from './components/CreatureForm';
+import { BackIcon } from './components/CreatureList';
+import { SupportPage } from './components/Support';
 import { MessageForm } from './components/MessageForm';
 import { Reflection } from './components/Reflection';
 import { Diary, type DiaryDraft, type RecordType } from './components/Diary';
@@ -19,6 +21,7 @@ type View =
   | { name: 'list'; kind: CreatureKind; slow?: boolean }
   | { name: 'detail'; id: string }
   | { name: 'message'; id: string }
+  | { name: 'support'; id: string }
   | { name: 'form'; kind: CreatureKind; editId?: string; careFor?: string; back: View };
 
 /** 割合を受け止める言葉を見せてから、一覧へ移るまでの時間 */
@@ -321,9 +324,27 @@ export default function App() {
             onChooseWhite={(w) => startCare(c, w)}
             onCreateWhite={() => setView({ name: 'form', kind: 'white', careFor: c.id, back: v })}
             onWriteMessage={() => setView({ name: 'message', id: c.id })}
+            onOpenSupport={() => setView({ name: 'support', id: c.id })}
           />
         );
       }
+      case 'support':
+        return (
+          <div className="panel">
+            <div className="panel-head">
+              <button className="icon-btn" onClick={() => setView({ name: 'detail', id: v.id })} aria-label="戻る">
+                <BackIcon />
+              </button>
+              <span className="panel-title">相談できるところ</span>
+              <span className="icon-btn icon-btn--spacer" />
+            </div>
+            <div className="panel-scroll">
+              <div className="prose">
+                <SupportPage />
+              </div>
+            </div>
+          </div>
+        );
       case 'message': {
         const c = data.creatures.find((x) => x.id === v.id);
         if (!c) return null;
