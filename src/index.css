@@ -514,6 +514,8 @@ button:disabled { cursor: default; }
 .creature-card--black { background: rgba(4, 16, 40, 0.32); border-color: rgba(140, 200, 255, 0.14); }
 .creature-card.is-selected { border-color: rgba(200, 240, 255, 0.5); box-shadow: 0 0 18px rgba(150, 220, 255, 0.2); }
 .creature-card__name { flex: 1; min-width: 0; font-size: 15px; font-weight: 400; line-height: 1.7; letter-spacing: 0.08em; overflow-wrap: anywhere; }
+/* 一覧では2行まで。続きは詳細で読める */
+.creature-card__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .chevron { color: var(--ink-faint); flex: none; }
 .creature-icon { flex: none; display: block; }
 
