@@ -6,6 +6,7 @@ import {
   type Creature,
   type DiaryPost,
   type DiarySubject,
+  type HelpRecord,
   type StateRecord,
 } from '../types';
 import { formatDay, formatTime } from '../format';
@@ -15,12 +16,13 @@ export interface DiaryDraft {
   about: DiarySubject | null;
 }
 
-export type RecordType = 'post' | 'state' | 'care';
+export type RecordType = 'post' | 'state' | 'care' | 'help';
 
 type Entry =
   | { type: 'post'; id: string; at: string; post: DiaryPost }
   | { type: 'state'; id: string; at: string; state: StateRecord }
-  | { type: 'care'; id: string; at: string; care: CareRecord };
+  | { type: 'care'; id: string; at: string; care: CareRecord }
+  | { type: 'help'; id: string; at: string; help: HelpRecord };
 
 interface Props {
   data: AppData;
@@ -38,7 +40,7 @@ const MAX_LENGTH = 5000;
 export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete }: Props) {
   const [limit, setLimit] = useState(PAGE);
   const [picking, setPicking] = useState(false);
-  const { diary, stateRecords, careRecords } = data;
+  const { diary, stateRecords, careRecords, helpRecords } = data;
 
   const entries = useMemo<Entry[]>(
     () =>
@@ -46,8 +48,9 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete }: 
         ...diary.map((post): Entry => ({ type: 'post', id: post.id, at: post.createdAt, post })),
         ...stateRecords.map((state): Entry => ({ type: 'state', id: state.id, at: state.recordedAt, state })),
         ...careRecords.map((care): Entry => ({ type: 'care', id: care.id, at: care.createdAt, care })),
+        ...helpRecords.map((help): Entry => ({ type: 'help', id: help.id, at: help.createdAt, help })),
       ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)),
-    [diary, stateRecords, careRecords],
+    [diary, stateRecords, careRecords, helpRecords],
   );
 
   const days: { day: string; entries: Entry[] }[] = [];
@@ -261,6 +264,13 @@ function TimelineItem({
         <p className="entry-care">
           「{entry.care.whiteName}」が「{entry.care.blackName}」に寄り添いました
           <span className="chip">{FEELING_LABELS[entry.care.feeling]}</span>
+        </p>
+      )}
+
+      {entry.type === 'help' && (
+        <p className="entry-care">
+          「{entry.help.whiteName}」の力を借りました
+          <span className="chip">{FEELING_LABELS[entry.help.feeling]}</span>
         </p>
       )}
 

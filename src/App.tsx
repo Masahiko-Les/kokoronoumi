@@ -56,6 +56,8 @@ export default function App() {
   const [care, setCare] = useState<CareSession | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  // 白のいきものの力を借りたあと、気持ちの変化をたずねている間
+  const [helping, setHelping] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
   const [insets, setInsets] = useState<Insets>({ top: 0, bottom: 0 });
@@ -231,6 +233,7 @@ export default function App() {
     setData((d) => {
       if (type === 'post') return { ...d, diary: d.diary.filter((p) => p.id !== id) };
       if (type === 'state') return { ...d, stateRecords: d.stateRecords.filter((r) => r.id !== id) };
+      if (type === 'help') return { ...d, helpRecords: d.helpRecords.filter((r) => r.id !== id) };
       return { ...d, careRecords: d.careRecords.filter((r) => r.id !== id) };
     });
   };
@@ -313,7 +316,23 @@ export default function App() {
     setToast('必要なら、境界線を動かして今の気持ちに合わせてみてください');
   };
 
-  const closeSheet = useCallback(() => setView(null), [setView]);
+  const finishHelp = (white: Creature, feeling: Feeling | null) => {
+    setHelping(false);
+    if (!feeling) return;
+    const record = {
+      id: newId('h'),
+      whiteId: white.id,
+      whiteName: white.name,
+      feeling,
+      createdAt: new Date().toISOString(),
+    };
+    setData((d) => ({ ...d, helpRecords: [...d.helpRecords, record] }));
+  };
+
+  const closeSheet = useCallback(() => {
+    setHelping(false);
+    setView(null);
+  }, [setView]);
 
   // ---- シートの内容
   const renderView = (v: View) => {
@@ -349,6 +368,8 @@ export default function App() {
             onChooseWhite={(w) => startCare(c, w)}
             onCreateWhite={() => setView({ name: 'form', kind: 'white', careFor: c.id, back: v })}
             onWriteMessage={() => setView({ name: 'message', id: c.id })}
+            helps={data.helpRecords.filter((r) => r.whiteId === c.id)}
+            onHelped={() => setHelping(true)}
             onOpenSupport={() => setView({ name: 'support', id: c.id })}
           />
         );
@@ -420,6 +441,7 @@ export default function App() {
   };
 
   const shownView = view ?? lastView;
+  const helped = shownView?.name === 'detail' ? data.creatures.find((c) => c.id === shownView.id) : undefined;
 
   return (
     <div className={`app mode-${mode}`}>
@@ -504,7 +526,7 @@ export default function App() {
       {tab === 'settings' && (
         <Settings
           onClearRecords={() => {
-            setData((d) => ({ ...d, diary: [], stateRecords: [], careRecords: [] }));
+            setData((d) => ({ ...d, diary: [], stateRecords: [], careRecords: [], helpRecords: [] }));
             setToast('日記と記録を削除しました');
           }}
           onResetAll={() => {
@@ -534,8 +556,12 @@ export default function App() {
         <NextStep onChoose={chooseNext} />
       </Sheet>
 
+      <Sheet open={helping} onClose={() => setHelping(false)} label="振り返り" variant="dialog" dismissible={false} solid>
+        {helped && <Reflection names={[helped.name]} onAnswer={(feeling) => finishHelp(helped, feeling)} />}
+      </Sheet>
+
       <Sheet open={care?.phase === 'reflect'} onClose={() => finishCare(null)} label="振り返り" variant="dialog" dismissible={false}>
-        {care && <Reflection blackName={care.blackName} whiteName={care.whiteName} onAnswer={finishCare} />}
+        {care && <Reflection names={[care.whiteName, care.blackName]} onAnswer={finishCare} />}
       </Sheet>
     </div>
   );

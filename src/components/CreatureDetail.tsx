@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Creature } from '../types';
+import { FEELING_LABELS, type Creature, type HelpRecord } from '../types';
 import { CreatureIcon } from './CreatureIcon';
 import { BackIcon, CloseIcon } from './CreatureList';
 import { needsSupport } from '../data/support';
@@ -9,6 +9,8 @@ import { formatDateTime } from '../format';
 interface Props {
   creature: Creature;
   whites: Creature[];
+  /** この白のいきものの力を借りた記録 */
+  helps: HelpRecord[];
   onBack: () => void;
   onClose: () => void;
   onEdit: () => void;
@@ -17,11 +19,16 @@ interface Props {
   onCreateWhite: () => void;
   onWriteMessage: () => void;
   onOpenSupport: () => void;
+  onHelped: () => void;
 }
+
+/** 詳細に並べる記録の数。それより前のものは日記で見られる */
+const SHOWN_HELPS = 5;
 
 export function CreatureDetail({
   creature,
   whites,
+  helps,
   onBack,
   onClose,
   onEdit,
@@ -30,9 +37,11 @@ export function CreatureDetail({
   onCreateWhite,
   onWriteMessage,
   onOpenSupport,
+  onHelped,
 }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const better = helps.filter((h) => h.feeling === 'better').length;
   const isBlack = creature.kind === 'black';
 
   return (
@@ -84,6 +93,41 @@ export function CreatureDetail({
             )}
           </div>
         </div>
+
+        {!isBlack && (
+          <section className="help-section">
+            <button className="primary-btn" onClick={onHelped}>
+              このいきものの力を借りた
+            </button>
+            {helps.length === 0 ? (
+              <p className="help-note">やってみたり、言葉を思い出したりしたときに押すと、日記に残ります。</p>
+            ) : (
+              <>
+                <p className="help-note">
+                  <span className="nowrap">これまでに{helps.length}回、力を借りました。</span>
+                  {better > 0 && (
+                    <>
+                      <wbr />
+                      <span className="nowrap">{better}回、少し楽になりました。</span>
+                    </>
+                  )}
+                </p>
+                <ul className="help-list">
+                  {helps
+                    .slice(-SHOWN_HELPS)
+                    .reverse()
+                    .map((h) => (
+                      <li key={h.id}>
+                        <time dateTime={h.createdAt}>{formatDateTime(h.createdAt)}</time>
+                        <span>{FEELING_LABELS[h.feeling]}</span>
+                      </li>
+                    ))}
+                </ul>
+                <p className="help-note help-note--foot">記録は日記にも並びます。</p>
+              </>
+            )}
+          </section>
+        )}
 
         {isBlack && (
           <section className="care-section">

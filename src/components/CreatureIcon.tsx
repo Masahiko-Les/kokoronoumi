@@ -40,6 +40,8 @@ export function CreatureIcon({ kind, shape, size = 48, seed = '' }: Props) {
         flap: 0.35,
         kind,
         alpha: 1,
+        // 揺れても枠からはみ出さない大きさ
+        haloLimit: 66,
       });
       if (!reduce) raf = requestAnimationFrame(draw);
     };

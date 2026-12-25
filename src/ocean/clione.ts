@@ -27,6 +27,8 @@ export interface CreatureDrawParams {
   kind: CreatureKind;
   /** 全体の不透明度 0..1 */
   alpha: number;
+  /** 光の広がりの上限。小さな枠に描くとき、光が縁で四角く切れないようにする */
+  haloLimit?: number;
   /** 寄り添いの光に包まれている度合い 0..1 */
   embrace?: number;
   /** 進行方向に向けて顔を少しずらす (-1..1) */
@@ -159,7 +161,7 @@ export function enterCreatureSpace(ctx: CanvasRenderingContext2D, p: CreatureDra
 export function drawHalo(ctx: CanvasRenderingContext2D, p: CreatureDrawParams, pal: Palette) {
   const embrace = p.embrace ?? 0;
   {
-    const r = p.kind === 'white' ? 92 : 78;
+    const r = Math.min(p.haloLimit ?? Infinity, p.kind === 'white' ? 92 : 78);
     const g = ctx.createRadialGradient(0, -6, 4, 0, -6, r);
     g.addColorStop(0, pal.halo[0]);
     g.addColorStop(1, pal.halo[1]);

@@ -13,6 +13,7 @@ export function createInitialData(): AppData {
     whiteUpdatedAt: null,
     stateRecords: [],
     careRecords: [],
+    helpRecords: [],
     diary: [],
     selectedBlackId: null,
   };
@@ -42,6 +43,7 @@ export function loadData(): AppData {
         : base.creatures,
       stateRecords: Array.isArray(parsed.stateRecords) ? parsed.stateRecords : [],
       careRecords: Array.isArray(parsed.careRecords) ? parsed.careRecords : [],
+      helpRecords: Array.isArray(parsed.helpRecords) ? parsed.helpRecords : [],
       diary: Array.isArray(parsed.diary) ? parsed.diary : [],
       white:
         typeof parsed.white === 'number'
@@ -61,6 +63,7 @@ export function saveData(data: AppData): boolean {
       ...data,
       stateRecords: data.stateRecords.slice(-MAX_RECORDS),
       careRecords: data.careRecords.slice(-MAX_RECORDS),
+      helpRecords: data.helpRecords.slice(-MAX_RECORDS),
     };
     localStorage.setItem(KEY, JSON.stringify(trimmed));
     return true;
