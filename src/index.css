@@ -410,9 +410,13 @@ button:disabled { cursor: default; }
   padding: 8px 16px;
   border-radius: 999px;
   font-size: 13px;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
   color: var(--ink-faint);
   transition: background 0.3s, color 0.3s;
+}
+@media (max-width: 360px) {
+  .tab { padding: 8px 9px; font-size: 12.5px; letter-spacing: 0.02em; }
 }
 .tab.is-active { background: rgba(255, 255, 255, 0.14); color: var(--ink); box-shadow: 0 0 14px rgba(170, 240, 255, 0.18); }
 .panel-lead { margin: 4px 22px 10px; font-size: 12px; line-height: 1.9; letter-spacing: 0.06em; color: var(--ink-soft); }
