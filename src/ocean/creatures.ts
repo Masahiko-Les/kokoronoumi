@@ -111,7 +111,7 @@ function drawJellyfish(ctx: Ctx, p: CreatureDrawParams) {
   const pal = paletteFor(p.kind);
   const white = p.kind === 'white';
   // かさをゆっくり閉じたり開いたりする
-  const pulse = Math.sin(p.t * p.flapHz * 0.75 * TAU);
+  const pulse = Math.sin(p.flapPhase * 0.75);
   const w = 39 * (1 + pulse * (0.04 + 0.04 * p.flap));
   const top = -57 - pulse * -2.4;
   const rim = -7;
@@ -252,7 +252,7 @@ function drawStarfish(ctx: Ctx, p: CreatureDrawParams) {
     const c = (Math.cos(theta * 5) + 1) / 2;
     const arm = Math.round((theta / TAU) * 5) % 5;
     const r = (27 + 34 * Math.pow(c, 1.25)) * breath;
-    const bend = Math.sin(p.t * (1 + p.flap * 0.5) + arm * 1.9) * 0.09 * c;
+    const bend = Math.sin(p.t * 0.9 + arm * 1.9) * 0.09 * c;
     return [Math.sin(theta + bend) * r, -Math.cos(theta + bend) * r + 2];
   };
   const path = () => {

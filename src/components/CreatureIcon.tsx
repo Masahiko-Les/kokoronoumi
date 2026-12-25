@@ -36,7 +36,7 @@ export function CreatureIcon({ kind, shape, size = 48, seed = '' }: Props) {
         size: size * 0.8,
         angle: Math.sin(t * 0.5) * 0.06,
         t,
-        flapHz: 0.6,
+        flapPhase: t * 0.25 * Math.PI * 2,
         flap: 0.35,
         kind,
         alpha: 1,

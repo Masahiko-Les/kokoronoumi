@@ -17,8 +17,11 @@ export interface CreatureDrawParams {
   angle: number;
   /** 時間(秒)。個体ごとの位相込み */
   t: number;
-  /** ひれの羽ばたき周波数(Hz) */
-  flapHz: number;
+  /**
+   * 羽ばたきの位相(rad)。速さが変わっても動きが飛ばないよう、
+   * 「時間×周波数」ではなく、毎フレーム少しずつ足し込んだ値を渡す
+   */
+  flapPhase: number;
   /** 羽ばたきの強さ 0..1 */
   flap: number;
   kind: CreatureKind;
@@ -214,7 +217,7 @@ export function drawClione(ctx: CanvasRenderingContext2D, p: CreatureDrawParams)
 
   const breath = 1 + Math.sin(p.t * 1.1) * 0.025;
   const sway = Math.sin(p.t * 1.35) * 3.2 + Math.sin(p.t * 0.6) * 1.2;
-  const phase = p.t * p.flapHz * Math.PI * 2;
+  const phase = p.flapPhase;
   const flapAmp = 0.22 + 0.3 * p.flap;
 
   ctx.save();
