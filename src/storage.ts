@@ -2,6 +2,7 @@ import type { AppData } from './types';
 import { createSeedCreatures } from './data/seed';
 
 const KEY = 'kokoro-no-umi:v1';
+const INTRO_KEY = 'kokoro-no-umi:intro-seen';
 const MAX_RECORDS = 1000;
 
 export function createInitialData(): AppData {
@@ -49,6 +50,23 @@ export function saveData(data: AppData): void {
     localStorage.setItem(KEY, JSON.stringify(trimmed));
   } catch {
     // 容量不足などで保存できない場合も、アプリの動作は止めない
+  }
+}
+
+/** 初回の案内を最後まで見たか */
+export function hasSeenIntro(): boolean {
+  try {
+    return localStorage.getItem(INTRO_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function markIntroSeen(): void {
+  try {
+    localStorage.setItem(INTRO_KEY, '1');
+  } catch {
+    // 保存できない場合は、次回も案内を表示する
   }
 }
 
