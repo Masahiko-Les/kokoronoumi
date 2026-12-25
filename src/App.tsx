@@ -12,6 +12,7 @@ import { CreatureForm, type CreatureDraft } from './components/CreatureForm';
 import { BackIcon } from './components/CreatureList';
 import { SupportPage } from './components/Support';
 import { MessageForm } from './components/MessageForm';
+import { NextStep, type NextChoice } from './components/NextStep';
 import { Reflection } from './components/Reflection';
 import { Diary, type DiaryDraft, type RecordType } from './components/Diary';
 import { Settings } from './components/Settings';
@@ -24,8 +25,8 @@ type View =
   | { name: 'support'; id: string }
   | { name: 'form'; kind: CreatureKind; editId?: string; careFor?: string; back: View };
 
-/** 割合を受け止める言葉を見せてから、一覧へ移るまでの時間 */
-const CONFIRM_MS = 3200;
+/** 割合を受け止める言葉を見せてから、どうしたいかをたずねるまでの時間 */
+const CONFIRM_MS = 2800;
 
 const EMPTY_DRAFT: DiaryDraft = { text: '', about: null };
 
@@ -54,6 +55,7 @@ export default function App() {
   }, []);
   const [care, setCare] = useState<CareSession | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
   const [insets, setInsets] = useState<Insets>({ top: 0, bottom: 0 });
@@ -135,18 +137,28 @@ export default function App() {
 
   const settle = useCallback(() => {
     setConfirmed(false);
+    setChoosing(false);
     pendingStateId.current = null;
   }, []);
 
-  // ---- 割合が決まったら、言葉を見せたあと一覧へゆっくり移る
+  // ---- 割合が決まったら、言葉を見せたあと、どうしたいかをたずねる
   useEffect(() => {
     if (!confirmed) return;
-    const tm = window.setTimeout(() => {
-      settle();
-      setView({ name: 'list', kind: 'white', slow: true });
-    }, CONFIRM_MS);
+    const tm = window.setTimeout(() => setChoosing(true), CONFIRM_MS);
     return () => window.clearTimeout(tm);
-  }, [confirmed, settle, setView]);
+  }, [confirmed]);
+
+  const chooseNext = (choice: NextChoice) => {
+    if (choice === 'adjust') {
+      // 同じ記録を書き換えられるよう、記録の番号は残しておく
+      setChoosing(false);
+      setConfirmed(false);
+      return;
+    }
+    settle();
+    if (choice === 'rest') setMode('free');
+    else setView({ name: 'list', kind: choice, slow: true });
+  };
 
   const lineY = boundaryY(size.h, insets, data.white);
 
@@ -167,6 +179,7 @@ export default function App() {
     if (mode === 'state') {
       const rect = stageRef.current?.getBoundingClientRect();
       const y = e.clientY - (rect?.top ?? 0);
+      if (Math.abs(y - lineY) > 20) settle();
       if (y < lineY - 20) setView({ name: 'list', kind: 'white' });
       else if (y > lineY + 20) setView({ name: 'list', kind: 'black' });
     }
@@ -427,6 +440,7 @@ export default function App() {
         insets={insets}
         onChange={onRatioChange}
         confirmed={confirmed}
+        choosing={choosing}
         onGrab={onRatioGrab}
         onConfirm={onRatioConfirm}
       />
@@ -502,6 +516,10 @@ export default function App() {
         slow={shownView?.name === 'list' && shownView.slow}
       >
         {shownView && renderView(shownView)}
+      </Sheet>
+
+      <Sheet open={choosing} onClose={() => chooseNext('adjust')} label="いま、どうしたいですか" variant="dialog">
+        <NextStep onChoose={chooseNext} />
       </Sheet>
 
       <Sheet open={care?.phase === 'reflect'} onClose={() => finishCare(null)} label="振り返り" variant="dialog" dismissible={false}>
