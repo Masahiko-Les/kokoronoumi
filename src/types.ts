@@ -19,11 +19,24 @@ export const SPECIES_LIST: CreatureSpecies[] = [
   'その他',
 ];
 
+/** 海での姿 */
+export type CreatureShape = 'clione' | 'jellyfish' | 'octopus' | 'starfish';
+
+export const SHAPE_LIST: CreatureShape[] = ['clione', 'jellyfish', 'octopus', 'starfish'];
+
+export const SHAPE_LABELS: Record<CreatureShape, string> = {
+  clione: 'クリオネ',
+  jellyfish: 'クラゲ',
+  octopus: 'タコ',
+  starfish: 'ヒトデ',
+};
+
 export interface Creature {
   id: string;
   name: string;
   species: CreatureSpecies;
   kind: CreatureKind;
+  shape: CreatureShape;
   content: string;
   createdAt: string;
   updatedAt: string;

@@ -8,7 +8,7 @@ import type { CreatureKind } from '../types';
  * 座標系はデザイン単位（頭の突起の先端 y≈-61 〜 尾の先端 y≈64、高さ約125）。
  */
 
-export interface ClioneDrawParams {
+export interface CreatureDrawParams {
   x: number;
   y: number;
   /** 画面上の全高(px) */
@@ -84,7 +84,7 @@ function wingPath(ctx: CanvasRenderingContext2D) {
   ctx.closePath();
 }
 
-interface Palette {
+export interface Palette {
   halo: [string, string];
   wingFill: [string, string];
   wingRim: string;
@@ -139,24 +139,22 @@ const BLACK: Palette = {
   mouth: null,
 };
 
-export function drawClione(ctx: CanvasRenderingContext2D, p: ClioneDrawParams) {
-  const pal = p.kind === 'white' ? WHITE : BLACK;
+export function paletteFor(kind: CreatureKind): Palette {
+  return kind === 'white' ? WHITE : BLACK;
+}
+
+/** デザイン単位の座標系へ移す（呼び出し側で save / restore する） */
+export function enterCreatureSpace(ctx: CanvasRenderingContext2D, p: CreatureDrawParams) {
   const s = p.size / DESIGN_H;
-  const embrace = p.embrace ?? 0;
-  const look = p.look ?? 0;
-
-  const breath = 1 + Math.sin(p.t * 1.1) * 0.025;
-  const sway = Math.sin(p.t * 1.35) * 3.2 + Math.sin(p.t * 0.6) * 1.2;
-  const phase = p.t * p.flapHz * Math.PI * 2;
-  const flapAmp = 0.22 + 0.3 * p.flap;
-
-  ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle);
   ctx.scale(s, s);
   ctx.globalAlpha = p.alpha;
+}
 
-  // ---- 外側の光 (ハロー) ----
+/** 外側の光（ハロー）と、寄り添いの光 */
+export function drawHalo(ctx: CanvasRenderingContext2D, p: CreatureDrawParams, pal: Palette) {
+  const embrace = p.embrace ?? 0;
   {
     const r = p.kind === 'white' ? 92 : 78;
     const g = ctx.createRadialGradient(0, -6, 4, 0, -6, r);
@@ -178,6 +176,51 @@ export function drawClione(ctx: CanvasRenderingContext2D, p: ClioneDrawParams) {
     ctx.arc(0, -2, r, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+/** 目・まばたき・口。y は目の高さ */
+export function drawFace(ctx: CanvasRenderingContext2D, p: CreatureDrawParams, pal: Palette, y: number) {
+  const look = p.look ?? 0;
+  const fx = look * 2.2;
+  const blink = blinkAmount(p.t);
+  ctx.fillStyle = pal.eye;
+  for (const ex of [-8.6, 8.6]) {
+    ctx.beginPath();
+    ctx.ellipse(ex + fx, y, 2.1, 2.7 * (1 - blink * 0.85), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (pal.eyeShine && blink < 0.3) {
+    ctx.fillStyle = pal.eyeShine;
+    for (const ex of [-8.6, 8.6]) {
+      ctx.beginPath();
+      ctx.arc(ex + fx - 0.6, y - 1, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (pal.mouth) {
+    ctx.beginPath();
+    ctx.arc(fx, y + 2.6, 3.6, Math.PI * 0.2, Math.PI * 0.8);
+    ctx.strokeStyle = pal.mouth;
+    ctx.globalAlpha = p.alpha * 0.85;
+    ctx.lineWidth = 1;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+}
+
+export function drawClione(ctx: CanvasRenderingContext2D, p: CreatureDrawParams) {
+  const pal = paletteFor(p.kind);
+  const embrace = p.embrace ?? 0;
+
+  const breath = 1 + Math.sin(p.t * 1.1) * 0.025;
+  const sway = Math.sin(p.t * 1.35) * 3.2 + Math.sin(p.t * 0.6) * 1.2;
+  const phase = p.t * p.flapHz * Math.PI * 2;
+  const flapAmp = 0.22 + 0.3 * p.flap;
+
+  ctx.save();
+  enterCreatureSpace(ctx, p);
+
+  drawHalo(ctx, p, pal);
 
   // ---- ひれ（胴体の後ろ） ----
   for (const side of [1, -1]) {
@@ -291,32 +334,7 @@ export function drawClione(ctx: CanvasRenderingContext2D, p: ClioneDrawParams) {
   ctx.lineWidth = 0.9;
   ctx.stroke();
 
-  // ---- 顔 ----
-  const fx = look * 2.2;
-  const blink = blinkAmount(p.t);
-  ctx.fillStyle = pal.eye;
-  for (const ex of [-8.6, 8.6]) {
-    ctx.beginPath();
-    ctx.ellipse(ex + fx, -28, 2.1, 2.7 * (1 - blink * 0.85), 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (pal.eyeShine && blink < 0.3) {
-    ctx.fillStyle = pal.eyeShine;
-    for (const ex of [-8.6, 8.6]) {
-      ctx.beginPath();
-      ctx.arc(ex + fx - 0.6, -29, 0.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  if (pal.mouth) {
-    ctx.beginPath();
-    ctx.arc(fx, -25.4, 3.6, Math.PI * 0.2, Math.PI * 0.8);
-    ctx.strokeStyle = pal.mouth;
-    ctx.globalAlpha = p.alpha * 0.85;
-    ctx.lineWidth = 1;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-  }
+  drawFace(ctx, p, pal, -28);
 
   ctx.restore();
 }

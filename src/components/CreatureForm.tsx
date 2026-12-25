@@ -1,12 +1,21 @@
 import { useState } from 'react';
-import { SPECIES_LIST, type Creature, type CreatureKind, type CreatureSpecies } from '../types';
+import {
+  SHAPE_LABELS,
+  SHAPE_LIST,
+  SPECIES_LIST,
+  type Creature,
+  type CreatureKind,
+  type CreatureShape,
+  type CreatureSpecies,
+} from '../types';
 import { BackIcon } from './CreatureList';
-import { ClioneIcon } from './ClioneIcon';
+import { CreatureIcon } from './CreatureIcon';
 
 export interface CreatureDraft {
   name: string;
   species: CreatureSpecies;
   kind: CreatureKind;
+  shape: CreatureShape;
   content: string;
 }
 
@@ -23,6 +32,7 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
   const [name, setName] = useState(initial?.name ?? '');
   const [species, setSpecies] = useState<CreatureSpecies>(initial?.species ?? (kind === 'white' ? '行動' : '思考'));
   const [k, setK] = useState<CreatureKind>(initial?.kind ?? kind);
+  const [shape, setShape] = useState<CreatureShape>(initial?.shape ?? 'clione');
   const [content, setContent] = useState(initial?.content ?? '');
   const [touched, setTouched] = useState(false);
   const valid = name.trim().length > 0;
@@ -31,7 +41,7 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
     e.preventDefault();
     setTouched(true);
     if (!valid) return;
-    onSubmit({ name: name.trim(), species, kind: k, content: content.trim() });
+    onSubmit({ name: name.trim(), species, kind: k, shape, content: content.trim() });
   };
 
   return (
@@ -46,7 +56,25 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
 
       <div className="panel-scroll">
         <div className="form-preview">
-          <ClioneIcon kind={k} size={84} seed={initial?.id ?? 'new'} />
+          <CreatureIcon kind={k} shape={shape} size={84} seed={initial?.id ?? 'new'} />
+        </div>
+
+        <div className="field">
+          <span className="field-label">すがた</span>
+          <div className="shape-picker">
+            {SHAPE_LIST.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={shape === s ? 'is-active' : ''}
+                onClick={() => setShape(s)}
+                aria-pressed={shape === s}
+              >
+                <CreatureIcon kind={k} shape={s} size={52} seed={s} />
+                {SHAPE_LABELS[s]}
+              </button>
+            ))}
+          </div>
         </div>
 
         {!lockKind && (
@@ -79,7 +107,7 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
         </label>
 
         <div className="field">
-          <span className="field-label">生物の種類</span>
+          <span className="field-label">内容の種類</span>
           <div className="chip-picker">
             {SPECIES_LIST.map((s) => (
               <button

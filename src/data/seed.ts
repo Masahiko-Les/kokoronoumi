@@ -1,4 +1,4 @@
-import type { Creature, CreatureKind, CreatureSpecies } from '../types';
+import type { Creature, CreatureKind, CreatureShape, CreatureSpecies } from '../types';
 
 type SeedEntry = [name: string, species: CreatureSpecies, content: string];
 
@@ -19,13 +19,31 @@ const BLACK: SeedEntry[] = [
   ['過度な自責', '思考', '何もかも自分が悪いと思ってしまう。'],
 ];
 
+// 最初の海にいろいろな姿が混ざるように割り当てる
+const SHAPES: Record<CreatureKind, CreatureShape[]> = {
+  white: ['clione', 'jellyfish', 'starfish', 'octopus', 'clione', 'jellyfish'],
+  black: ['clione', 'octopus', 'jellyfish', 'starfish', 'clione'],
+};
+
+const seedId = (kind: CreatureKind, i: number) => `seed-${kind}-${i + 1}`;
+
+/** 姿が保存されていない以前のデータ用。サンプルは今の割り当て、自分で登録した生物はクリオネのまま */
+export function defaultShape(id: string): CreatureShape {
+  for (const kind of ['white', 'black'] as const) {
+    const i = SHAPES[kind].findIndex((_, n) => seedId(kind, n) === id);
+    if (i >= 0) return SHAPES[kind][i];
+  }
+  return 'clione';
+}
+
 export function createSeedCreatures(now = new Date().toISOString()): Creature[] {
   const make = (kind: CreatureKind, list: SeedEntry[]) =>
     list.map(([name, species, content], i) => ({
-      id: `seed-${kind}-${i + 1}`,
+      id: seedId(kind, i),
       name,
       species,
       kind,
+      shape: SHAPES[kind][i],
       content,
       createdAt: now,
       updatedAt: now,

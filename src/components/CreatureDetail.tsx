@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Creature } from '../types';
-import { ClioneIcon } from './ClioneIcon';
+import { CreatureIcon } from './CreatureIcon';
 import { BackIcon, CloseIcon } from './CreatureList';
 import { formatDateTime } from '../format';
 
@@ -43,7 +43,7 @@ export function CreatureDetail({
 
       <div className="panel-scroll">
         <div className={`detail-hero detail-hero--${creature.kind}`}>
-          <ClioneIcon kind={creature.kind} size={96} seed={creature.id} />
+          <CreatureIcon kind={creature.kind} shape={creature.shape} size={96} seed={creature.id} />
           <h2 className="detail-name">{creature.name}</h2>
           <span className="chip">{creature.species}</span>
           <p className="detail-content">{creature.content || '（内容はまだありません）'}</p>
@@ -90,7 +90,7 @@ export function CreatureDetail({
                       onClick={() => setPicked(w.id)}
                       aria-pressed={picked === w.id}
                     >
-                      <ClioneIcon kind="white" size={40} seed={w.id} />
+                      <CreatureIcon kind="white" shape={w.shape} size={40} seed={w.id} />
                       <span className="white-option__text">
                         <span className="white-option__name">{w.name}</span>
                         <span className="white-option__content">{w.content}</span>
