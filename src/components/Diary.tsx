@@ -9,7 +9,7 @@ import {
   type HelpRecord,
   type StateRecord,
 } from '../types';
-import { formatDay, formatTime } from '../format';
+import { formatDay, formatTime, shortName } from '../format';
 
 export interface DiaryDraft {
   text: string;
@@ -167,7 +167,7 @@ function SubjectPicker({
                 type="button"
                 className={`subject subject--${kind}`}
                 aria-pressed={selected === c.id}
-                onClick={() => onPick({ id: c.id, name: c.name, kind })}
+                onClick={() => onPick({ id: c.id, name: shortName(c.name), kind })}
               >
                 <span className="subject-name">{c.name}</span>
               </button>

@@ -3,6 +3,7 @@ import { OceanEngine, type OceanMode } from './ocean/engine';
 import { boundaryY, type Insets } from './ocean/layout';
 import { createInitialData, hasSeenIntro, loadData, markIntroSeen, newId, saveData } from './storage';
 import type { AppData, Creature, CreatureKind, Feeling } from './types';
+import { shortName } from './format';
 import { Intro } from './components/Intro';
 import { StateOverlay } from './components/StateOverlay';
 import { Sheet } from './components/Sheet';
@@ -283,8 +284,8 @@ export default function App() {
     setCare({
       blackId: black.id,
       whiteId: white.id,
-      blackName: black.name,
-      whiteName: white.name,
+      blackName: shortName(black.name),
+      whiteName: shortName(white.name),
       whiteContent: white.content,
       phase: 'swimming',
     });
@@ -323,7 +324,7 @@ export default function App() {
     const record = {
       id: newId('h'),
       whiteId: white.id,
-      whiteName: white.name,
+      whiteName: shortName(white.name),
       feeling,
       createdAt: new Date().toISOString(),
     };
@@ -558,7 +559,7 @@ export default function App() {
       </Sheet>
 
       <Sheet open={helping} onClose={() => setHelping(false)} label="振り返り" variant="dialog" dismissible={false} solid>
-        {helped && <Reflection names={[helped.name]} onAnswer={(feeling) => finishHelp(helped, feeling)} />}
+        {helped && <Reflection names={[shortName(helped.name)]} onAnswer={(feeling) => finishHelp(helped, feeling)} />}
       </Sheet>
 
       <Sheet open={care?.phase === 'reflect'} onClose={() => finishCare(null)} label="振り返り" variant="dialog" dismissible={false} solid>

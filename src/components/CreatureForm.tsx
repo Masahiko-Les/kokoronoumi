@@ -8,6 +8,7 @@ import {
 } from '../types';
 import { BackIcon } from './CreatureList';
 import { IDEAS } from '../data/ideas';
+import { AutoTextarea } from './AutoTextarea';
 import { CreatureIcon } from './CreatureIcon';
 
 export interface CreatureDraft {
@@ -21,7 +22,6 @@ const PROMPTS: Record<CreatureKind, { question: string; hint: string; example: s
   white: { question: 'あなたを支えているものは？', hint: '言葉、行動、うれしかったこと。何でもかまいません。', example: 'ひとことでも大丈夫' },
   black: { question: 'あなたを生きづらくしているものは？', hint: '言葉、行動、つらかったこと。何でもかまいません。', example: 'ひとことでも大丈夫' },
 };
-const MAX_LENGTH = 60;
 
 interface Props {
   initial?: Creature;
@@ -114,13 +114,11 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
             {PROMPTS[k].question}
           </label>
           <p className="field-hint">{PROMPTS[k].hint}</p>
-          <textarea
+          <AutoTextarea
             id="creature-answer"
-            className="input input--area"
-            rows={2}
+            rows={3}
             value={name}
-            maxLength={MAX_LENGTH}
-            onChange={(e) => setName(e.target.value.replace(/\n/g, ''))}
+            onChange={(e) => setName(e.target.value)}
             placeholder={PROMPTS[k].example}
           />
           {touched && !valid && <span className="field-error">ひとこと書いてみてください</span>}
@@ -170,11 +168,9 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
         {initial?.content && (
           <label className="field">
             <span className="field-label">以前に書いた内容</span>
-            <textarea
-              className="input input--area"
+            <AutoTextarea
               rows={3}
               value={content}
-              maxLength={200}
               onChange={(e) => setContent(e.target.value)}
             />
           </label>

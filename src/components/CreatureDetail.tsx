@@ -4,7 +4,7 @@ import { CreatureIcon } from './CreatureIcon';
 import { BackIcon, CloseIcon } from './CreatureList';
 import { needsSupport } from '../data/support';
 import { SupportNote } from './Support';
-import { formatDateTime } from '../format';
+import { formatDateTime, isLongText } from '../format';
 
 interface Props {
   creature: Creature;
@@ -59,7 +59,7 @@ export function CreatureDetail({
       <div className="panel-scroll">
         <div className={`detail-hero detail-hero--${creature.kind}`}>
           <CreatureIcon kind={creature.kind} shape={creature.shape} size={96} seed={creature.id} />
-          <h2 className="detail-name">{creature.name}</h2>
+          <h2 className={`detail-name ${isLongText(creature.name) ? 'detail-name--long' : ''}`}>{creature.name}</h2>
           {isBlack && creature.message && (
             <section className="self-message">
               <h3>自分へのメッセージ</h3>
