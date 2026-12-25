@@ -1,4 +1,4 @@
-export type NextChoice = 'white' | 'black' | 'rest' | 'adjust';
+export type NextChoice = 'white' | 'black' | 'rest';
 
 interface Props {
   onChoose: (choice: NextChoice) => void;
@@ -7,9 +7,8 @@ interface Props {
 /** 割合を受け止めたあと、これからどうしたいかをたずねる */
 export function NextStep({ onChoose }: Props) {
   return (
-    <div className="reflection">
+    <div className="reflection next-step">
       <h2 className="reflection-title">いま、どうしたいですか</h2>
-      <p className="reflection-note">何もしない、も大切な選択です。</p>
       <div className="reflection-options">
         <button className="option-btn" onClick={() => onChoose('white')}>
           生きやすさを増やしたい
@@ -21,9 +20,6 @@ export function NextStep({ onChoose }: Props) {
           今は何もしなくていい
         </button>
       </div>
-      <button className="text-btn" onClick={() => onChoose('adjust')}>
-        割合を選び直す
-      </button>
     </div>
   );
 }

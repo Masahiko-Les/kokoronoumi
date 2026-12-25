@@ -42,7 +42,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
 
       <p className="panel-lead">
         {kind === 'white'
-          ? 'あなたの生きやすさを支えるいきものたち。仲間を増やしていきましょう。'
+          ? 'あなたの生きやすさを支えてくれるいきものたち。'
           : '今、いちばん生きづらさにつながっているいきものを選んでみてください。'}
       </p>
 

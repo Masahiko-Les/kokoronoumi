@@ -148,13 +148,12 @@ export default function App() {
     return () => window.clearTimeout(tm);
   }, [confirmed]);
 
+  // 枠の外を押したら、割合の画面に戻る。同じ記録を書き換えられるよう、記録の番号は残しておく
+  const closeNext = () => {
+    setChoosing(false);
+    setConfirmed(false);
+  };
   const chooseNext = (choice: NextChoice) => {
-    if (choice === 'adjust') {
-      // 同じ記録を書き換えられるよう、記録の番号は残しておく
-      setChoosing(false);
-      setConfirmed(false);
-      return;
-    }
     settle();
     if (choice === 'rest') setMode('free');
     else setView({ name: 'list', kind: choice, slow: true });
@@ -518,7 +517,7 @@ export default function App() {
         {shownView && renderView(shownView)}
       </Sheet>
 
-      <Sheet open={choosing} onClose={() => chooseNext('adjust')} label="いま、どうしたいですか" variant="dialog">
+      <Sheet open={choosing} onClose={closeNext} label="いま、どうしたいですか" variant="dialog">
         <NextStep onChoose={chooseNext} />
       </Sheet>
 
