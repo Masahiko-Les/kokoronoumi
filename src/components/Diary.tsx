@@ -104,7 +104,7 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete }: 
               </button>
             ) : (
               <button type="button" className="subject-add" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
-                {picking ? '選ばずに書く' : '＋ せいぶつについて書く'}
+                {picking ? '選ばずに書く' : '＋ いきものについて書く'}
               </button>
             )}
             <button type="submit" className="post-btn" disabled={!draft.text.trim()}>
@@ -151,7 +151,7 @@ function SubjectPicker({
   selected: string | null;
   onPick: (s: DiarySubject) => void;
 }) {
-  if (creatures.length === 0) return <p className="empty">まだせいぶつがいません。</p>;
+  if (creatures.length === 0) return <p className="empty">まだいきものがいません。</p>;
   return (
     <div className="subject-picker">
       {(['white', 'black'] as const).map((kind) => (
