@@ -11,7 +11,7 @@ interface Props {
   slow?: boolean;
 }
 
-/** 海の上に重なる、半透明のシート */
+/** 海の上に重なる半透明の面。sheet は画面いっぱい、dialog は中央の小さな枠 */
 export function Sheet({ open, onClose, children, label, variant = 'sheet', dismissible = true, slow = false }: Props) {
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
@@ -42,7 +42,6 @@ export function Sheet({ open, onClose, children, label, variant = 'sheet', dismi
     <div className={`sheet-root sheet-root--${variant} ${shown ? 'is-shown' : ''} ${slow ? 'is-slow' : ''}`}>
       <div className="sheet-backdrop" onClick={dismissible ? onClose : undefined} />
       <div className={`sheet-panel sheet-panel--${variant}`} role="dialog" aria-modal="true" aria-label={label}>
-        {variant === 'sheet' && <div className="sheet-grip" aria-hidden="true" />}
         {children}
       </div>
     </div>
