@@ -24,7 +24,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
             className={`tab ${kind === 'white' ? 'is-active' : ''}`}
             onClick={() => onKindChange('white')}
           >
-            白いいきもの
+            白のいきもの
           </button>
           <button
             role="tab"
@@ -32,7 +32,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
             className={`tab ${kind === 'black' ? 'is-active' : ''}`}
             onClick={() => onKindChange('black')}
           >
-            黒いいきもの
+            黒のいきもの
           </button>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="海に戻る">
@@ -49,7 +49,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
       <div className="panel-scroll">
         {list.length === 0 && (
           <p className="empty">
-            {kind === 'white' ? 'まだ白いいきものはいません。' : '今、黒いいきものはいません。'}
+            {kind === 'white' ? 'まだ白のいきものはいません。' : '今、黒のいきものはいません。'}
           </p>
         )}
         <ul className="card-list">
@@ -73,7 +73,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
           ))}
         </ul>
         <button className="add-btn" onClick={() => onAdd(kind)}>
-          <span aria-hidden="true">＋</span> 新しい{kind === 'white' ? '白い' : '黒い'}いきものを迎える
+          <span aria-hidden="true">＋</span> 新しい{kind === 'white' ? '白の' : '黒の'}いきものを迎える
         </button>
       </div>
     </div>

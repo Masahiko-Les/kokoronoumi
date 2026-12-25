@@ -82,11 +82,11 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
             <span className="field-label">分類</span>
             <div className="segmented">
               <button type="button" className={k === 'white' ? 'is-active' : ''} onClick={() => setK('white')}>
-                白いいきもの
+                白のいきもの
                 <small>生きやすさに寄与する</small>
               </button>
               <button type="button" className={k === 'black' ? 'is-active' : ''} onClick={() => setK('black')}>
-                黒いいきもの
+                黒のいきもの
                 <small>生きづらさにつながる</small>
               </button>
             </div>
