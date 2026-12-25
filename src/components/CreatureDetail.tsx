@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { FEELING_LABELS, type Creature, type HelpRecord } from '../types';
+import { FEELING_LABELS, type CareRecord, type Creature, type HelpRecord } from '../types';
 import { CreatureIcon } from './CreatureIcon';
 import { BackIcon, CloseIcon } from './CreatureList';
 import { needsSupport } from '../data/support';
 import { SupportNote } from './Support';
-import { formatDateTime, isLongText } from '../format';
+import { formatDate, formatDateTime, isLongText, shortName } from '../format';
 
 interface Props {
   creature: Creature;
   whites: Creature[];
   /** この白のいきものの力を借りた記録 */
   helps: HelpRecord[];
+  /** この黒のいきものに、白のいきものが寄り添った記録 */
+  cares: CareRecord[];
   onBack: () => void;
   onClose: () => void;
   onEdit: () => void;
@@ -24,11 +26,34 @@ interface Props {
 
 /** 詳細に並べる記録の数。それより前のものは日記で見られる */
 const SHOWN_HELPS = 5;
+/** 「以前、少し楽になったとき」に並べる白のいきものの数 */
+const SHOWN_RELIEFS = 3;
+
+interface Relief {
+  whiteId: string;
+  /** 記録したときの名前。いきものを手放したあとも、何が支えになったか分かるように使う */
+  name: string;
+  count: number;
+  lastAt: string;
+}
+
+/** 少し楽になった記録を白のいきものごとにまとめ、回数の多い順（同じなら新しい順）に並べる */
+function summarizeReliefs(cares: CareRecord[]): Relief[] {
+  const map = new Map<string, Relief>();
+  for (const c of cares) {
+    if (c.feeling !== 'better') continue;
+    const prev = map.get(c.whiteId);
+    if (prev && prev.lastAt > c.createdAt) prev.count += 1;
+    else map.set(c.whiteId, { whiteId: c.whiteId, name: c.whiteName, count: (prev?.count ?? 0) + 1, lastAt: c.createdAt });
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || (a.lastAt < b.lastAt ? 1 : -1));
+}
 
 export function CreatureDetail({
   creature,
   whites,
   helps,
+  cares,
   onBack,
   onClose,
   onEdit,
@@ -43,6 +68,7 @@ export function CreatureDetail({
   const [picked, setPicked] = useState<string | null>(null);
   const better = helps.filter((h) => h.feeling === 'better').length;
   const isBlack = creature.kind === 'black';
+  const reliefs = isBlack ? summarizeReliefs(cares).slice(0, SHOWN_RELIEFS) : [];
 
   return (
     <div className="panel">
@@ -67,6 +93,28 @@ export function CreatureDetail({
             </section>
           )}
           {needsSupport(creature) && <SupportNote onOpen={onOpenSupport} />}
+          {reliefs.length > 0 && (
+            <section className="reliefs">
+              <h3>以前、少し楽になったとき</h3>
+              <ul>
+                {reliefs.map((r) => {
+                  const w = whites.find((x) => x.id === r.whiteId);
+                  return (
+                    <li key={r.whiteId}>
+                      {w && <CreatureIcon kind="white" shape={w.shape} size={40} seed={w.id} />}
+                      <div>
+                        <p className="reliefs-name">{w ? shortName(w.name) : r.name}</p>
+                        <p className="reliefs-meta">
+                          {r.count > 1 ? `${r.count}回・最近は ` : ''}
+                          {formatDate(r.lastAt)}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
           {creature.content && <p className="detail-content">{creature.content}</p>}
           <p className="detail-meta">
             作成 {formatDateTime(creature.createdAt)}

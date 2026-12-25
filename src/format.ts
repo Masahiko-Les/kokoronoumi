@@ -6,6 +6,11 @@ export function formatDateTime(iso: string | null | undefined): string {
   return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/** 例：2026.12.25 */
+export function formatDate(iso: string): string {
+  return formatDateTime(iso).split(' ')[0];
+}
+
 const DAY = new Intl.DateTimeFormat('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 const TIME = new Intl.DateTimeFormat('ja-JP', { hour: 'numeric', minute: '2-digit', hour12: false });
 
