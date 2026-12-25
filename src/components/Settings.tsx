@@ -1,0 +1,196 @@
+import { useState } from 'react';
+import { BackIcon, ChevronIcon } from './CreatureList';
+
+type Page = 'howto' | 'about' | 'privacy' | 'data';
+
+interface Props {
+  onClearRecords: () => void;
+  onResetAll: () => void;
+}
+
+const PAGES: { id: Page; label: string }[] = [
+  { id: 'howto', label: '使い方' },
+  { id: 'about', label: 'このアプリについて' },
+  { id: 'privacy', label: 'プライバシーポリシー' },
+  { id: 'data', label: 'データの削除' },
+];
+
+export function Settings({ onClearRecords, onResetAll }: Props) {
+  const [page, setPage] = useState<Page | null>(null);
+
+  if (!page) {
+    return (
+      <main className="screen">
+        <div className="screen-scroll">
+          <h1 className="screen-title">設定</h1>
+          <ul className="settings-list">
+            {PAGES.map((p) => (
+              <li key={p.id}>
+                <button onClick={() => setPage(p.id)}>
+                  {p.label}
+                  <ChevronIcon />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="screen" key={page}>
+      <div className="screen-scroll">
+        <div className="screen-head">
+          <button className="icon-btn" onClick={() => setPage(null)} aria-label="設定に戻る">
+            <BackIcon />
+          </button>
+          <h1 className="screen-title">{PAGES.find((p) => p.id === page)?.label}</h1>
+          <span className="icon-btn icon-btn--spacer" />
+        </div>
+        <div className="prose">
+          {page === 'howto' && <HowTo />}
+          {page === 'about' && <About />}
+          {page === 'privacy' && <Privacy />}
+          {page === 'data' && <DataPage onClearRecords={onClearRecords} onResetAll={onResetAll} />}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function HowTo() {
+  return (
+    <>
+      <h2 className="section-title">心の海</h2>
+      <ul className="howto">
+        <li>海にふれると、白い生物は上に、黒い生物は下に集まります。</li>
+        <li>光る境界線を上下に動かして、今の生きやすさを表してみてください。指を離すと日記に記録され、生物の一覧へゆっくり移ります。</li>
+        <li>白い領域・黒い領域にふれても、それぞれの生物の一覧が開きます。生物の登録や編集もここでできます。</li>
+        <li>黒い生物を選び、白い生物をそっと近づけることができます。</li>
+        <li>右上の小さな波のボタンで、自由に泳ぐ海に戻ります。</li>
+      </ul>
+      <h2 className="section-title">日記</h2>
+      <ul className="howto">
+        <li>思ったことを、いつでも何度でも書き記せます。</li>
+        <li>「生物について書く」から、白い生物や黒い生物を選んで書くこともできます。生物の情報は変わりません。</li>
+        <li>生きづらさの割合や、寄り添いの記録も、日時とともに並びます。</li>
+        <li>それぞれの右上の「…」から、編集や削除ができます。</li>
+      </ul>
+    </>
+  );
+}
+
+function About() {
+  return (
+    <>
+      <p>
+        心の中を一つの海に見立てて、思考や言葉、感情、行動、人とのつながりを、海に住む生物として眺めるためのセルフケアの場所です。
+      </p>
+      <p>
+        <strong>白い生物</strong>は、あなたの生きやすさに寄与するもの。
+        <br />
+        <strong>黒い生物</strong>は、生きづらさにつながっているもの。
+      </p>
+      <p>
+        黒い生物は悪者ではありません。不安や悲しみを消すことではなく、その存在に気づき、ほどよい距離をとり、自分なりの付き合い方を見つけることを大切にしています。
+      </p>
+      <p className="disclaimer">
+        割合は、病気の重さや健康度を判定するものではなく、あなた自身が感じている主観的な状態です。
+        このアプリは医療や心理療法の代わりではなく、セルフケアを補助するためのものです。
+        つらさが続くときや、危険を感じるときは、医療機関や相談窓口など、信頼できる専門家に相談してください。
+      </p>
+    </>
+  );
+}
+
+function Privacy() {
+  return (
+    <>
+      <h2 className="section-title">保存する情報</h2>
+      <p>
+        日記、生きやすさ・生きづらさの割合、生物の名前や内容、寄り添いの記録を、お使いの端末のブラウザの中に保存します。
+      </p>
+      <h2 className="section-title">外部への送信</h2>
+      <p>
+        これらの内容を、運営者や第三者のサーバーへ送ることはありません。会員登録はなく、広告や利用状況を分析する仕組みも使っていません。
+      </p>
+      <h2 className="section-title">外部のサービス</h2>
+      <p>
+        アプリの配信に Vercel、文字の表示に Google Fonts を利用しています。画面を開くとき、IPアドレスやブラウザの種類など、通信に必要な情報がこれらのサービスに送られることがあります。日記などの内容は含まれません。
+      </p>
+      <h2 className="section-title">データの管理と削除</h2>
+      <p>
+        保存した内容は「設定」の「データの削除」からいつでも消せます。ブラウザの履歴やサイトデータを消したとき、端末を替えたときは、内容が失われます。ブラウザの仕組みにより、長く開かないと自動で消えることもあります。
+      </p>
+      <p>
+        端末のロックを解除できる人は、保存した内容を見ることができます。共用の端末ではご注意ください。
+      </p>
+      <h2 className="section-title">変更について</h2>
+      <p>内容を変えるときは、このページでお知らせします。</p>
+      <p className="detail-meta">2026年12月25日 制定</p>
+    </>
+  );
+}
+
+function DataPage({ onClearRecords, onResetAll }: Props) {
+  return (
+    <>
+      <DangerItem
+        title="日記と記録を削除"
+        body="日記、割合の記録、寄り添いの記録をすべて消します。生物はそのまま残ります。"
+        action="日記と記録を削除する"
+        onConfirm={onClearRecords}
+      />
+      <DangerItem
+        title="すべてのデータを削除"
+        body="日記と記録に加えて、登録した生物も消し、最初のサンプルに戻します。"
+        action="すべて削除する"
+        onConfirm={onResetAll}
+      />
+    </>
+  );
+}
+
+function DangerItem({
+  title,
+  body,
+  action,
+  onConfirm,
+}: {
+  title: string;
+  body: string;
+  action: string;
+  onConfirm: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <section className="danger-item">
+      <h2 className="section-title">{title}</h2>
+      <p>{body}</p>
+      {confirming ? (
+        <>
+          <p className="field-error">一度消すと、元に戻せません。</p>
+          <div className="entry-actions">
+            <button
+              className="ghost-btn ghost-btn--danger"
+              onClick={() => {
+                setConfirming(false);
+                onConfirm();
+              }}
+            >
+              {action}
+            </button>
+            <button className="ghost-btn" onClick={() => setConfirming(false)}>
+              やめる
+            </button>
+          </div>
+        </>
+      ) : (
+        <button className="ghost-btn" onClick={() => setConfirming(true)}>
+          削除に進む
+        </button>
+      )}
+    </section>
+  );
+}

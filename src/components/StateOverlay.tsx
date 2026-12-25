@@ -8,11 +8,10 @@ interface Props {
   height: number;
   insets: Insets;
   onChange: (white: number) => void;
-  onCommit: (white: number, changed: boolean) => void;
   /** 割合が決まり、受け止める言葉を見せている間 */
   confirmed: boolean;
   onGrab: () => void;
-  onConfirm: () => void;
+  onConfirm: (white: number) => void;
 }
 
 /**
@@ -26,12 +25,11 @@ export function StateOverlay({
   height,
   insets,
   onChange,
-  onCommit,
   confirmed,
   onGrab,
   onConfirm,
 }: Props) {
-  const drag = useRef<{ id: number; offset: number; start: number; last: number } | null>(null);
+  const drag = useRef<{ id: number; offset: number; last: number } | null>(null);
   const black = 100 - white;
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -40,7 +38,7 @@ export function StateOverlay({
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     onGrab();
-    drag.current = { id: e.pointerId, offset: e.clientY - lineY, start: white, last: white };
+    drag.current = { id: e.pointerId, offset: e.clientY - lineY, last: white };
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -63,14 +61,13 @@ export function StateOverlay({
     } catch {
       /* noop */
     }
-    onCommit(d.last, d.last !== d.start);
-    if (e.type === 'pointerup') onConfirm();
+    if (e.type === 'pointerup') onConfirm(d.last);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      onConfirm();
+      onConfirm(white);
       return;
     }
     const step = e.shiftKey ? 10 : 1;
@@ -81,7 +78,6 @@ export function StateOverlay({
     e.preventDefault();
     onGrab();
     onChange(v);
-    onCommit(v, v !== white);
   };
 
   return (

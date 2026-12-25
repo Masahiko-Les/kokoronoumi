@@ -69,6 +69,21 @@ export interface CareRecord {
   createdAt: string;
 }
 
+/** 日記で触れている生物。あとで生物を変えたり消したりしても、書いたときの名前を残す */
+export interface DiarySubject {
+  id: string;
+  name: string;
+  kind: CreatureKind;
+}
+
+export interface DiaryPost {
+  id: string;
+  text: string;
+  about: DiarySubject | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   version: 1;
   creatures: Creature[];
@@ -76,5 +91,6 @@ export interface AppData {
   whiteUpdatedAt: string | null;
   stateRecords: StateRecord[];
   careRecords: CareRecord[];
+  diary: DiaryPost[];
   selectedBlackId: string | null;
 }
