@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { BackIcon, ChevronIcon } from './CreatureList';
+import { SupportPage } from './Support';
 
-type Page = 'howto' | 'about' | 'privacy' | 'data';
+type Page = 'howto' | 'support' | 'about' | 'privacy' | 'data';
 
 interface Props {
   onClearRecords: () => void;
@@ -10,6 +11,7 @@ interface Props {
 
 const PAGES: { id: Page; label: string }[] = [
   { id: 'howto', label: '使い方' },
+  { id: 'support', label: '相談できるところ' },
   { id: 'about', label: 'このアプリについて' },
   { id: 'privacy', label: 'プライバシーポリシー' },
   { id: 'data', label: 'データの削除' },
@@ -50,6 +52,7 @@ export function Settings({ onClearRecords, onResetAll }: Props) {
         </div>
         <div className="prose">
           {page === 'howto' && <HowTo />}
+          {page === 'support' && <SupportPage />}
           {page === 'about' && <About />}
           {page === 'privacy' && <Privacy />}
           {page === 'data' && <DataPage onClearRecords={onClearRecords} onResetAll={onResetAll} />}
@@ -99,7 +102,7 @@ function About() {
       <p className="disclaimer">
         割合は、病気の重さや健康度を判定するものではなく、あなた自身が感じている主観的な状態です。
         このアプリは医療や心理療法の代わりではなく、セルフケアを補助するためのものです。
-        つらさが続くときや、危険を感じるときは、医療機関や相談窓口など、信頼できる専門家に相談してください。
+        つらさが続くときや、危険を感じるときは、医療機関や相談窓口など、信頼できる専門家に相談してください。「設定」の「相談できるところ」に窓口をまとめています。
       </p>
     </>
   );
@@ -114,7 +117,7 @@ function Privacy() {
       </p>
       <h2 className="section-title">外部への送信</h2>
       <p>
-        これらの内容を、運営者や第三者のサーバーへ送ることはありません。会員登録はなく、広告や利用状況を分析する仕組みも使っていません。
+        これらの内容を、運営者や第三者のサーバーへ送ることはありません。黒のいきものに書かれた言葉に応じて相談先を表示することがありますが、その判定も端末の中だけで行います。会員登録はなく、広告や利用状況を分析する仕組みも使っていません。
       </p>
       <h2 className="section-title">外部のサービス</h2>
       <p>
