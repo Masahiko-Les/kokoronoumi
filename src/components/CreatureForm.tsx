@@ -7,6 +7,7 @@ import {
   type CreatureShape,
 } from '../types';
 import { BackIcon } from './CreatureList';
+import { IDEAS } from '../data/ideas';
 import { CreatureIcon } from './CreatureIcon';
 
 export interface CreatureDraft {
@@ -16,9 +17,9 @@ export interface CreatureDraft {
   content: string;
 }
 
-const PROMPTS: Record<CreatureKind, { question: string; example: string }> = {
-  white: { question: 'あなたを支えているものは？', example: '例：ゆっくりお風呂に入る' },
-  black: { question: 'あなたを生きづらくしているものは？', example: '例：人と比べてしまう' },
+const PROMPTS: Record<CreatureKind, { question: string; hint: string; example: string }> = {
+  white: { question: 'あなたを支えているものは？', hint: '言葉、行動、うれしかったこと。何でもかまいません。', example: 'ひとことでも大丈夫' },
+  black: { question: 'あなたを生きづらくしているものは？', hint: '言葉、行動、つらかったこと。何でもかまいません。', example: 'ひとことでも大丈夫' },
 };
 const MAX_LENGTH = 60;
 
@@ -37,7 +38,20 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
   const [shape, setShape] = useState<CreatureShape>(initial?.shape ?? 'clione');
   const [content, setContent] = useState(initial?.content ?? '');
   const [touched, setTouched] = useState(false);
+  const [showIdeas, setShowIdeas] = useState(false);
+  // 例を選ぶ前に書いていた言葉。選んだ例をもう一度押すと元に戻す
+  const [ownText, setOwnText] = useState('');
   const valid = name.trim().length > 0;
+
+  const pickIdea = (idea: string) => {
+    if (name === idea) {
+      setName(ownText);
+      return;
+    }
+    if (!IDEAS[k].some((g) => g.ideas.includes(name))) setOwnText(name);
+    setName(idea);
+    setShowIdeas(false);
+  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,9 +109,13 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
           </div>
         )}
 
-        <label className="field">
-          <span className="field-label field-label--question">{PROMPTS[k].question}</span>
+        <div className="field">
+          <label className="field-label--question" htmlFor="creature-answer">
+            {PROMPTS[k].question}
+          </label>
+          <p className="field-hint">{PROMPTS[k].hint}</p>
           <textarea
+            id="creature-answer"
             className="input input--area"
             rows={2}
             value={name}
@@ -106,7 +124,47 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
             placeholder={PROMPTS[k].example}
           />
           {touched && !valid && <span className="field-error">ひとこと書いてみてください</span>}
-        </label>
+
+          <button
+            type="button"
+            className="idea-toggle"
+            aria-expanded={showIdeas}
+            onClick={() => setShowIdeas((v) => !v)}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M9 17.5h6M10 20.5h4M8.6 14.4A6 6 0 1115.4 14.4c-.6.5-.9 1.2-.9 1.9v1.2h-5v-1.2c0-.7-.3-1.4-.9-1.9z"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {showIdeas ? '例をとじる' : 'たとえば'}
+          </button>
+          {showIdeas && (
+            <div className="ideas">
+              {IDEAS[k].map((g) => (
+                <section key={g.label}>
+                  <h3 className="ideas-label">{g.label}</h3>
+                  <div className="chip-picker">
+                    {g.ideas.map((idea) => (
+                      <button
+                        key={idea}
+                        type="button"
+                        className={`chip chip--pick ${name === idea ? 'is-active' : ''}`}
+                        aria-pressed={name === idea}
+                        onClick={() => pickIdea(idea)}
+                      >
+                        {idea}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* 以前の登録画面で書いた内容があるときだけ、直したり消したりできるようにする */}
         {initial?.content && (

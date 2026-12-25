@@ -550,6 +550,24 @@ button:disabled { cursor: default; }
 .field { display: flex; flex-direction: column; gap: 8px; margin: 0 4px 18px; }
 .field-label { font-size: 12px; letter-spacing: 0.2em; color: var(--ink-soft); }
 .field-label--question { font-family: var(--serif); font-weight: 300; font-size: 17px; letter-spacing: 0.06em; line-height: 1.7; color: var(--ink); }
+.field-hint { margin: -4px 0 2px; font-size: 12.5px; line-height: 1.7; letter-spacing: 0.02em; color: var(--ink-soft); }
+.idea-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(220, 248, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+}
+.idea-toggle:active { background: rgba(255, 255, 255, 0.14); }
+.ideas { display: grid; gap: 16px; padding: 8px 0 2px; animation: message-in 0.4s ease both; }
+.ideas-label { margin: 0 0 8px; font-size: 12px; font-weight: 400; letter-spacing: 0.06em; color: var(--ink-soft); }
+.ideas .chip--pick { min-height: 38px; font-size: 13px; letter-spacing: 0.02em; color: var(--ink); }
 .field-error { font-size: 12px; color: #ffd3da; }
 .input {
   width: 100%;
