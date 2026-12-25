@@ -47,6 +47,9 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
       </p>
 
       <div className="panel-scroll">
+        <button className="add-btn" onClick={() => onAdd(kind)}>
+          <span aria-hidden="true">＋</span> 新しい{kind === 'white' ? '白の' : '黒の'}いきものを迎える
+        </button>
         {list.length === 0 && (
           <p className="empty">
             {kind === 'white' ? 'まだ白のいきものはいません。' : '今、黒のいきものはいません。'}
@@ -66,9 +69,6 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
             </li>
           ))}
         </ul>
-        <button className="add-btn" onClick={() => onAdd(kind)}>
-          <span aria-hidden="true">＋</span> 新しい{kind === 'white' ? '白の' : '黒の'}いきものを迎える
-        </button>
       </div>
     </div>
   );
