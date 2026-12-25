@@ -388,7 +388,7 @@ export default function App() {
           settle();
           setMode('free');
         }}
-        aria-label="生物たちを自由に泳がせる"
+        aria-label="せいぶつたちを自由に泳がせる"
         tabIndex={mode === 'state' ? 0 : -1}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -439,7 +439,7 @@ export default function App() {
           }}
         />
       )}
-      <TabBar tab={tab} visible={started && !care} onSelect={selectTab} />
+      <TabBar tab={tab} visible={started && !care && !view} onSelect={selectTab} />
 
       <div className={`toast ${toast ? 'is-visible' : ''}`} role="status">
         {toast}
@@ -448,7 +448,7 @@ export default function App() {
       <Sheet
         open={!!view}
         onClose={closeSheet}
-        label="生物の一覧"
+        label="せいぶつの一覧"
         slow={shownView?.name === 'list' && shownView.slow}
       >
         {shownView && renderView(shownView)}
