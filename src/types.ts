@@ -53,6 +53,15 @@ export interface CareRecord {
   createdAt: string;
 }
 
+/** 白い生物の力を実際に借りてみた記録(行動でも言葉でも同じ) */
+export interface HelpRecord {
+  id: string;
+  whiteId: string;
+  whiteName: string;
+  feeling: Feeling;
+  createdAt: string;
+}
+
 /** 日記で触れている生物。あとで生物を変えたり消したりしても、書いたときの名前を残す */
 export interface DiarySubject {
   id: string;
@@ -75,6 +84,7 @@ export interface AppData {
   whiteUpdatedAt: string | null;
   stateRecords: StateRecord[];
   careRecords: CareRecord[];
+  helpRecords: HelpRecord[];
   diary: DiaryPost[];
   selectedBlackId: string | null;
 }
