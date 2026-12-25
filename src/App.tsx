@@ -261,6 +261,18 @@ export default function App() {
     setView({ name: 'list', kind: c?.kind ?? 'white' });
   };
 
+  // 同じ種類の中だけで並び替える。もう一方の種類の位置は変えない
+  const reorderCreatures = (kind: CreatureKind, ids: string[]) => {
+    setData((d) => {
+      const rank = new Map(ids.map((id, i) => [id, i]));
+      const sorted = d.creatures
+        .filter((c) => c.kind === kind)
+        .sort((a, b) => (rank.get(a.id) ?? ids.length) - (rank.get(b.id) ?? ids.length));
+      let i = 0;
+      return { ...d, creatures: d.creatures.map((c) => (c.kind === kind ? sorted[i++] : c)) };
+    });
+  };
+
   // ---- 寄り添い
   const startCare = (black: Creature, white: Creature) => {
     setView(null);
@@ -318,6 +330,7 @@ export default function App() {
               setView({ name: 'detail', id: c.id });
             }}
             onAdd={(kind) => setView({ name: 'form', kind, back: v })}
+            onReorder={reorderCreatures}
             onClose={closeSheet}
           />
         );

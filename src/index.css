@@ -486,6 +486,18 @@ button:disabled { cursor: default; }
 .empty { text-align: center; font-size: 13px; color: var(--ink-faint); padding: 18px 0; margin: 0; }
 
 .card-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+/* 並び替え */
+.card-list { position: relative; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.card-list > li { position: relative; }
+.card-list.is-dragging > li { transition: transform 0.2s ease; }
+.card-list.is-dragging > li.is-lifted { z-index: 2; transition: none; }
+.card-list.is-dragging > li.is-settling { transition: transform 0.2s ease; }
+.card-list .is-lifted .creature-card { background: rgba(70, 150, 190, 0.92); border-color: rgba(230, 252, 255, 0.75); box-shadow: 0 10px 30px rgba(0, 20, 50, 0.45), 0 0 22px rgba(170, 240, 255, 0.4); transform: scale(1.02); }
+.card-list .is-lifted .creature-card--black { background: rgba(14, 44, 86, 0.95); }
+.is-sorting .creature-card { padding-right: 56px; }
+.grip { position: absolute; top: 0; right: 0; bottom: 0; width: 56px; display: grid; place-items: center; color: var(--ink-soft); touch-action: none; cursor: grab; }
+.done-btn { min-width: 40px; height: 40px; padding: 0 6px; font-size: 14px; letter-spacing: 0.06em; white-space: nowrap; color: var(--ink); }
+.add-btn:disabled { opacity: 0.35; }
 .creature-card {
   width: 100%;
   display: flex;

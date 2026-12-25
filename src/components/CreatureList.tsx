@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import type { Creature, CreatureKind } from '../types';
-import { CreatureIcon } from './CreatureIcon';
+import { SortableCards } from './SortableCards';
 
 interface Props {
   kind: CreatureKind;
@@ -8,10 +9,16 @@ interface Props {
   onKindChange: (k: CreatureKind) => void;
   onSelect: (c: Creature) => void;
   onAdd: (k: CreatureKind) => void;
+  onReorder: (k: CreatureKind, ids: string[]) => void;
   onClose: () => void;
 }
 
-export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, onSelect, onAdd, onClose }: Props) {
+export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, onSelect, onAdd, onReorder, onClose }: Props) {
+  const [sorting, setSorting] = useState(false);
+  const switchTo = (k: CreatureKind) => {
+    setSorting(false);
+    onKindChange(k);
+  };
   const list = creatures.filter((c) => c.kind === kind);
 
   return (
@@ -22,7 +29,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
             role="tab"
             aria-selected={kind === 'white'}
             className={`tab ${kind === 'white' ? 'is-active' : ''}`}
-            onClick={() => onKindChange('white')}
+            onClick={() => switchTo('white')}
           >
             白のいきもの
           </button>
@@ -30,14 +37,20 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
             role="tab"
             aria-selected={kind === 'black'}
             className={`tab ${kind === 'black' ? 'is-active' : ''}`}
-            onClick={() => onKindChange('black')}
+            onClick={() => switchTo('black')}
           >
             黒のいきもの
           </button>
         </div>
-        <button className="icon-btn" onClick={onClose} aria-label="海に戻る">
-          <CloseIcon />
-        </button>
+        {sorting ? (
+          <button className="done-btn" onClick={() => setSorting(false)}>
+            完了
+          </button>
+        ) : (
+          <button className="icon-btn" onClick={onClose} aria-label="海に戻る">
+            <CloseIcon />
+          </button>
+        )}
       </div>
 
       <p className="panel-lead">
@@ -47,7 +60,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
       </p>
 
       <div className="panel-scroll">
-        <button className="add-btn" onClick={() => onAdd(kind)}>
+        <button className="add-btn" disabled={sorting} onClick={() => onAdd(kind)}>
           <span aria-hidden="true">＋</span> 新しい{kind === 'white' ? '白の' : '黒の'}いきものを迎える
         </button>
         {list.length === 0 && (
@@ -55,20 +68,15 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
             {kind === 'white' ? 'まだ白のいきものはいません。' : '今、黒のいきものはいません。'}
           </p>
         )}
-        <ul className="card-list">
-          {list.map((c) => (
-            <li key={c.id}>
-              <button
-                className={`creature-card creature-card--${c.kind} ${c.id === selectedBlackId ? 'is-selected' : ''}`}
-                onClick={() => onSelect(c)}
-              >
-                <CreatureIcon kind={c.kind} shape={c.shape} size={52} seed={c.id} />
-                <span className="creature-card__name">{c.name}</span>
-                <ChevronIcon />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <SortableCards
+          key={kind}
+          list={list}
+          selectedBlackId={selectedBlackId}
+          sorting={sorting}
+          onStartSorting={() => setSorting(true)}
+          onReorder={(ids) => onReorder(kind, ids)}
+          onSelect={onSelect}
+        />
       </div>
     </div>
   );
@@ -78,14 +86,6 @@ export function CloseIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-export function ChevronIcon() {
-  return (
-    <svg className="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
