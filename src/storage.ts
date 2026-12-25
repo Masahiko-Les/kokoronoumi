@@ -1,5 +1,5 @@
-import type { AppData } from './types';
-import { createSeedCreatures } from './data/seed';
+import { SHAPE_LIST, type AppData } from './types';
+import { createSeedCreatures, defaultShape } from './data/seed';
 
 const KEY = 'kokoro-no-umi:v1';
 const INTRO_KEY = 'kokoro-no-umi:intro-seen';
@@ -26,7 +26,9 @@ export function loadData(): AppData {
     return {
       ...base,
       ...parsed,
-      creatures: Array.isArray(parsed.creatures) ? parsed.creatures : base.creatures,
+      creatures: Array.isArray(parsed.creatures)
+        ? parsed.creatures.map((c) => (SHAPE_LIST.includes(c.shape) ? c : { ...c, shape: defaultShape(c.id) }))
+        : base.creatures,
       stateRecords: Array.isArray(parsed.stateRecords) ? parsed.stateRecords : [],
       careRecords: Array.isArray(parsed.careRecords) ? parsed.careRecords : [],
       white:

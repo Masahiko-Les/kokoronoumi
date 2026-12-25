@@ -30,7 +30,8 @@ npm run build      # dist/ に本番ビルド
 
 ## 構成
 
-- `src/ocean/clione.ts` — クリオネ型生物の Canvas 描画（ひれ・しなり・発光・まばたき）
+- `src/ocean/clione.ts` — クリオネの Canvas 描画と、全生物で共通の色・光・顔
+- `src/ocean/creatures.ts` — クラゲ・タコ・ヒトデの Canvas 描画と、姿ごとの振り分け
 - `src/ocean/engine.ts` — 海の描画と生物の動き（背景・光の筋・水面・気泡・粒子・境界線・寄り添いアニメーション）
 - `src/ocean/layout.ts` — 境界線位置と割合の変換（Canvas と DOM で共有）
 - `src/components/` — 境界線の操作、一覧・詳細・編集、振り返りなどのUI

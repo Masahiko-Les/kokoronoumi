@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ClioneIcon } from './ClioneIcon';
+import { CreatureIcon } from './CreatureIcon';
 
 interface Props {
   leaving: boolean;
@@ -16,24 +16,26 @@ interface Slide {
 const SLIDES: Slide[] = [
   {
     art: (
-      <div className="intro-art">
-        <ClioneIcon kind="white" size={128} seed="intro-w" />
-        <ClioneIcon kind="black" size={128} seed="intro-b" />
+      <div className="intro-art intro-art--many">
+        <CreatureIcon kind="white" shape="clione" size={88} seed="intro-1" />
+        <CreatureIcon kind="white" shape="jellyfish" size={88} seed="intro-2" />
+        <CreatureIcon kind="black" shape="octopus" size={88} seed="intro-3" />
+        <CreatureIcon kind="black" shape="starfish" size={88} seed="intro-4" />
       </div>
     ),
-    title: '心に住む、クリオネたち',
+    title: '心に住む、生き物たち',
     body: [
-      '白いクリオネは、あなたの生きやすさを支えるもの。',
-      '黒いクリオネは、生きづらさにつながるもの。',
+      '白い生物は、あなたの生きやすさを支えるもの。',
+      '黒い生物は、生きづらさにつながるもの。',
       'どちらも、あなたの大切な一部です。',
     ],
   },
   {
     art: (
       <div className="intro-art intro-art--line">
-        <ClioneIcon kind="white" size={84} seed="intro-lw" />
+        <CreatureIcon kind="white" shape="clione" size={84} seed="intro-lw" />
         <span className="intro-line" />
-        <ClioneIcon kind="black" size={84} seed="intro-lb" />
+        <CreatureIcon kind="black" shape="clione" size={84} seed="intro-lb" />
       </div>
     ),
     title: '今の気持ちを、海に映す',
@@ -42,12 +44,12 @@ const SLIDES: Slide[] = [
   {
     art: (
       <div className="intro-art intro-art--close">
-        <ClioneIcon kind="black" size={128} seed="intro-cb" />
-        <ClioneIcon kind="white" size={128} seed="intro-cw" />
+        <CreatureIcon kind="black" shape="clione" size={128} seed="intro-cb" />
+        <CreatureIcon kind="white" shape="clione" size={128} seed="intro-cw" />
       </div>
     ),
     title: 'そっと、寄り添う',
-    body: ['黒いクリオネを選んで、白いクリオネを近づけてみましょう。', '消そうとしなくて、大丈夫です。'],
+    body: ['黒い生物を選んで、白い生物を近づけてみましょう。', '消そうとしなくて、大丈夫です。'],
     note: 'このアプリは医療の代わりではなく、セルフケアを補助するものです。',
   },
 ];

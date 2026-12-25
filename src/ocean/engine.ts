@@ -1,5 +1,5 @@
-import type { Creature, CreatureKind } from '../types';
-import { drawClione } from './clione';
+import type { Creature, CreatureKind, CreatureShape } from '../types';
+import { drawCreature } from './creatures';
 import {
   boundaryY,
   LABEL_GAP,
@@ -14,6 +14,7 @@ export type OceanMode = 'free' | 'state' | 'care';
 interface Sim {
   id: string;
   kind: CreatureKind;
+  shape: CreatureShape;
   order: number;
   x: number;
   y: number;
@@ -187,6 +188,7 @@ export class OceanEngine {
       const existing = this.sims.get(c.id);
       if (existing) {
         existing.kind = c.kind;
+        existing.shape = c.shape;
         existing.removing = false;
         continue;
       }
@@ -298,6 +300,7 @@ export class OceanEngine {
     const s: Sim = {
       id: c.id,
       kind: c.kind,
+      shape: c.shape,
       order: this.orderSeq++,
       x: rand(b.x0, b.x1),
       y: initial ? rand(b.y0, b.y1) : rand(b.y0, b.y1),
@@ -671,7 +674,7 @@ export class OceanEngine {
       const depthAlpha = 0.5 + 0.5 * s.z;
       const alpha = s.alpha * (focus ? 1 : depthAlpha * this.dim + (1 - this.dim) * 0.05);
       const speed = Math.hypot(s.vx, s.vy);
-      drawClione(ctx, {
+      drawCreature(ctx, s.shape, {
         x: s.x,
         y: s.y,
         size: s.size,

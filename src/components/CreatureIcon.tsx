@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react';
-import { drawClione } from '../ocean/clione';
-import type { CreatureKind } from '../types';
+import { drawCreature } from '../ocean/creatures';
+import type { CreatureKind, CreatureShape } from '../types';
 
 interface Props {
   kind: CreatureKind;
+  shape: CreatureShape;
   size?: number;
   seed?: string;
 }
 
-/** 一覧などで使う小さなクリオネ。ゆっくりひれを動かす */
-export function ClioneIcon({ kind, size = 48, seed = '' }: Props) {
+/** 一覧などで使う小さな生物。その場でゆっくり動く */
+export function CreatureIcon({ kind, shape, size = 48, seed = '' }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export function ClioneIcon({ kind, size = 48, seed = '' }: Props) {
       const t = (now - start) / 1000 + phase;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
-      drawClione(ctx, {
+      drawCreature(ctx, shape, {
         x: size / 2,
         y: size / 2 + 1 + Math.sin(t * 0.9) * size * 0.02,
         size: size * 0.8,
@@ -44,12 +45,12 @@ export function ClioneIcon({ kind, size = 48, seed = '' }: Props) {
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [kind, size, seed]);
+  }, [kind, shape, size, seed]);
 
   return (
     <canvas
       ref={ref}
-      className="clione-icon"
+      className="creature-icon"
       style={{ width: size, height: size }}
       aria-hidden="true"
     />

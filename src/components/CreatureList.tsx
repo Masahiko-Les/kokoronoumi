@@ -1,5 +1,5 @@
 import type { Creature, CreatureKind } from '../types';
-import { ClioneIcon } from './ClioneIcon';
+import { CreatureIcon } from './CreatureIcon';
 
 interface Props {
   kind: CreatureKind;
@@ -59,7 +59,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
                 className={`creature-card creature-card--${c.kind} ${c.id === selectedBlackId ? 'is-selected' : ''}`}
                 onClick={() => onSelect(c)}
               >
-                <ClioneIcon kind={c.kind} size={52} seed={c.id} />
+                <CreatureIcon kind={c.kind} shape={c.shape} size={52} seed={c.id} />
                 <span className="creature-card__body">
                   <span className="creature-card__top">
                     <span className="creature-card__name">{c.name}</span>
