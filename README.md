@@ -36,6 +36,8 @@ npm run build      # dist/ に本番ビルド
 
 - `src/ocean/clione.ts` — クリオネの Canvas 描画と、全生物で共通の色・光・顔
 - `src/ocean/creatures.ts` — クラゲ・タコ・ヒトデの Canvas 描画と、姿ごとの振り分け
+- `src/ocean/friends.ts` — アザラシ・ペンギン・ウミガメ・タツノオトシゴの Canvas 描画
+- `src/ocean/paint.ts` — 体の塗りや輪郭など、描画で共通に使う関数
 - `src/ocean/engine.ts` — 海の描画と生物の動き（背景・光の筋・水面・気泡・粒子・境界線・寄り添いアニメーション）
 - `src/ocean/scenery.ts` — 自由遊泳のとき、奥をときどき通り過ぎるクジラとアジの群れ
 - `src/ocean/layout.ts` — 境界線位置と割合の変換（Canvas と DOM で共有）

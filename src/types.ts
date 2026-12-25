@@ -1,15 +1,37 @@
 export type CreatureKind = 'white' | 'black';
 
 /** 海での姿 */
-export type CreatureShape = 'clione' | 'jellyfish' | 'octopus' | 'starfish';
+export type CreatureShape =
+  | 'clione'
+  | 'jellyfish'
+  | 'octopus'
+  | 'starfish'
+  | 'seal'
+  | 'penguin'
+  | 'turtle'
+  | 'seahorse';
 
-export const SHAPE_LIST: CreatureShape[] = ['clione', 'jellyfish', 'octopus', 'starfish'];
+export const SHAPE_LIST: CreatureShape[] = [
+  'clione',
+  'jellyfish',
+  'octopus',
+  'starfish',
+  'seal',
+  'penguin',
+  'turtle',
+  'seahorse',
+];
 
 export const SHAPE_LABELS: Record<CreatureShape, string> = {
   clione: 'クリオネ',
   jellyfish: 'クラゲ',
   octopus: 'タコ',
   starfish: 'ヒトデ',
+  seal: 'アザラシ',
+  penguin: 'ペンギン',
+  turtle: 'ウミガメ',
+  // 狭い枠では「タツノ/オトシゴ」で折り返せるよう、間に幅のない空白を入れる
+  seahorse: 'タツノ\u200bオトシゴ',
 };
 
 export interface Creature {
