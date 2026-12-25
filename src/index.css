@@ -298,6 +298,8 @@ button:disabled { cursor: default; }
 }
 .care-caption.is-visible { opacity: 1; }
 .care-caption__line { margin: 0; font-size: 13px; letter-spacing: 0.12em; line-height: 1.9; color: var(--ink-soft); }
+/* 長い言葉は、枠の中で折り返す */
+.care-caption .nowrap { display: inline-block; max-width: 100%; white-space: normal; }
 .care-caption__words {
   margin: 14px 0 0;
   font-family: var(--serif);
@@ -448,10 +450,7 @@ button:disabled { cursor: default; }
 .creature-card:active { transform: scale(0.985); background: rgba(255, 255, 255, 0.12); }
 .creature-card--black { background: rgba(4, 16, 40, 0.32); border-color: rgba(140, 200, 255, 0.14); }
 .creature-card.is-selected { border-color: rgba(200, 240, 255, 0.5); box-shadow: 0 0 18px rgba(150, 220, 255, 0.2); }
-.creature-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.creature-card__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.creature-card__name { font-size: 15px; font-weight: 400; letter-spacing: 0.08em; }
-.creature-card__content { font-size: 12px; line-height: 1.7; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.creature-card__name { flex: 1; min-width: 0; font-size: 15px; font-weight: 400; line-height: 1.7; letter-spacing: 0.08em; overflow-wrap: anywhere; }
 .chevron { color: var(--ink-faint); flex: none; }
 .creature-icon { flex: none; display: block; }
 
@@ -493,7 +492,7 @@ button:disabled { cursor: default; }
   border-radius: 24px;
   margin-bottom: 18px;
 }
-.detail-name { margin: 4px 0 0; font-family: var(--serif); font-weight: 300; font-size: 22px; letter-spacing: 0.18em; }
+.detail-name { line-height: 1.7; overflow-wrap: anywhere; margin: 4px 0 0; font-family: var(--serif); font-weight: 300; font-size: 22px; letter-spacing: 0.18em; }
 .detail-content { margin: 6px 0 0; font-family: var(--serif); font-weight: 300; font-size: 16px; line-height: 1.9; letter-spacing: 0.08em; max-width: 30em; }
 .detail-meta { margin: 4px 0 0; font-family: var(--num); font-size: 11px; line-height: 1.8; letter-spacing: 0.08em; color: var(--ink-faint); }
 .detail-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
@@ -543,14 +542,14 @@ button:disabled { cursor: default; }
 }
 .white-option.is-picked { background: rgba(255, 255, 255, 0.16); border-color: rgba(235, 252, 255, 0.65); box-shadow: 0 0 20px rgba(190, 245, 255, 0.3); }
 .white-option__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.white-option__name { font-size: 14px; letter-spacing: 0.08em; }
-.white-option__content { font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.white-option__name { font-size: 14px; line-height: 1.6; letter-spacing: 0.08em; overflow-wrap: anywhere; }
 .care-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 18px; }
 
 /* フォーム */
 .form-preview { display: flex; justify-content: center; padding: 2px 0 6px; }
 .field { display: flex; flex-direction: column; gap: 8px; margin: 0 4px 18px; }
 .field-label { font-size: 12px; letter-spacing: 0.2em; color: var(--ink-soft); }
+.field-label--question { font-family: var(--serif); font-weight: 300; font-size: 17px; letter-spacing: 0.06em; line-height: 1.7; color: var(--ink); }
 .field-error { font-size: 12px; color: #ffd3da; }
 .input {
   width: 100%;
@@ -757,3 +756,7 @@ button.subject { padding: 8px 14px; font-size: 13px; }
 .settings-list button { width: 100%; min-height: 56px; padding: 0 16px 0 20px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; letter-spacing: 0.04em; text-align: left; }
 .settings-list button:active { background: rgba(255, 255, 255, 0.1); }
 .danger-item { padding: 16px 18px 18px; margin-bottom: 14px; border-radius: 20px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); }
+
+@media (max-width: 360px) {
+  .field-label--question { font-size: 16px; letter-spacing: 0; }
+}

@@ -45,8 +45,7 @@ export function CreatureDetail({
         <div className={`detail-hero detail-hero--${creature.kind}`}>
           <CreatureIcon kind={creature.kind} shape={creature.shape} size={96} seed={creature.id} />
           <h2 className="detail-name">{creature.name}</h2>
-          <span className="chip">{creature.species}</span>
-          <p className="detail-content">{creature.content || '（内容はまだありません）'}</p>
+          {creature.content && <p className="detail-content">{creature.content}</p>}
           <p className="detail-meta">
             作成 {formatDateTime(creature.createdAt)}
             <br />
@@ -93,7 +92,6 @@ export function CreatureDetail({
                       <CreatureIcon kind="white" shape={w.shape} size={40} seed={w.id} />
                       <span className="white-option__text">
                         <span className="white-option__name">{w.name}</span>
-                        <span className="white-option__content">{w.content}</span>
                       </span>
                     </button>
                   </li>

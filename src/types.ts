@@ -1,24 +1,5 @@
 export type CreatureKind = 'white' | 'black';
 
-export type CreatureSpecies =
-  | '思考'
-  | '言葉'
-  | '感情'
-  | '行動'
-  | '人との関係'
-  | '習慣'
-  | 'その他';
-
-export const SPECIES_LIST: CreatureSpecies[] = [
-  '思考',
-  '言葉',
-  '感情',
-  '行動',
-  '人との関係',
-  '習慣',
-  'その他',
-];
-
 /** 海での姿 */
 export type CreatureShape = 'clione' | 'jellyfish' | 'octopus' | 'starfish';
 
@@ -33,10 +14,11 @@ export const SHAPE_LABELS: Record<CreatureShape, string> = {
 
 export interface Creature {
   id: string;
+  /** 問いかけへの答え。一覧や日記ではこれを名前として見せる */
   name: string;
-  species: CreatureSpecies;
   kind: CreatureKind;
   shape: CreatureShape;
+  /** 以前の登録画面で書かれた内容。新しい登録では空 */
   content: string;
   createdAt: string;
   updatedAt: string;
