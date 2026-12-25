@@ -50,7 +50,7 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
         <button type="button" className="icon-btn" onClick={onCancel} aria-label="戻る">
           <BackIcon />
         </button>
-        <span className="panel-title">{initial ? 'せいぶつを編集' : '新しいせいぶつ'}</span>
+        <span className="panel-title">{initial ? 'いきものを編集' : '新しいいきもの'}</span>
         <span className="icon-btn icon-btn--spacer" />
       </div>
 
@@ -82,11 +82,11 @@ export function CreatureForm({ initial, kind, lockKind, submitLabel, onCancel, o
             <span className="field-label">分類</span>
             <div className="segmented">
               <button type="button" className={k === 'white' ? 'is-active' : ''} onClick={() => setK('white')}>
-                白いせいぶつ
+                白いいきもの
                 <small>生きやすさに寄与する</small>
               </button>
               <button type="button" className={k === 'black' ? 'is-active' : ''} onClick={() => setK('black')}>
-                黒いせいぶつ
+                黒いいきもの
                 <small>生きづらさにつながる</small>
               </button>
             </div>
