@@ -26,6 +26,7 @@ interface Sim {
   sizeMul: number;
   phase: number;
   flapHz: number;
+  flapPhase: number;
   maxSpeed: number;
   tx: number;
   ty: number;
@@ -311,7 +312,9 @@ export class OceanEngine {
       zRetargetAt: this.time + rand(10, 30),
       sizeMul: rand(0.86, 1.14),
       phase: rand(0, 100),
-      flapHz: rand(0.55, 0.95),
+      // 1回の羽ばたきに3〜5秒ほどかける
+      flapHz: rand(0.2, 0.3),
+      flapPhase: rand(0, Math.PI * 2),
       maxSpeed: rand(9, 20),
       tx: 0,
       ty: 0,
@@ -560,6 +563,10 @@ export class OceanEngine {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
 
+      // 速く泳ぐときは、羽ばたきもわずかに速くなる
+      const speed = Math.hypot(s.vx, s.vy);
+      s.flapPhase += dt * s.flapHz * (1 + Math.min(0.3, speed / 100)) * Math.PI * 2;
+
       // 傾き：進行方向へ少しだけ
       const targetAngle = clamp(s.vx * 0.012, -0.42, 0.42);
       s.angle += (targetAngle - s.angle) * Math.min(1, dt * 1.4);
@@ -680,7 +687,7 @@ export class OceanEngine {
         size: s.size,
         angle: s.angle,
         t: t + s.phase,
-        flapHz: s.flapHz * (1 + Math.min(0.5, speed / 60)),
+        flapPhase: s.flapPhase,
         flap: Math.min(1, 0.25 + speed / 30),
         kind: s.kind,
         alpha: Math.min(1, alpha),
