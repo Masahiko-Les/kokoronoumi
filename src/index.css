@@ -698,6 +698,8 @@ button:disabled { cursor: default; }
 .reflection-pair { margin: 0; font-size: 11.5px; letter-spacing: 0.14em; color: var(--ink-faint); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .reflection-title { margin: 12px 0 6px; font-family: var(--serif); font-weight: 300; font-size: 18px; letter-spacing: 0.16em; line-height: 1.7; }
 .reflection-note { margin: 0 0 20px; font-size: 12px; letter-spacing: 0.08em; color: var(--ink-soft); }
+.next-step { padding-bottom: 24px; }
+.next-step .reflection-title { margin: 0 0 20px; }
 .reflection-options { display: grid; width: 100%; gap: 10px; margin-bottom: 6px; }
 .option-btn {
   padding: 13px;
