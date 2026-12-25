@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BackIcon, ChevronIcon } from './CreatureList';
+import { BackIcon } from './CreatureList';
+import { ChevronIcon } from './SortableCards';
 import { SupportPage } from './Support';
 
 type Page = 'howto' | 'support' | 'about' | 'privacy' | 'data';
@@ -71,6 +72,7 @@ function HowTo() {
         <li>光る境界線を上下に動かして、今の生きやすさを表してみてください。指を離すと海が明るくなり、日記に記録されます。</li>
         <li>そのあと、生きやすさを増やしたいか、生きづらさを軽くしたいか、今は何もしないかを選べます。選んだものに合わせて、いきものの一覧や海へ移ります。</li>
         <li>白い領域・黒い領域にふれても、それぞれのいきものの一覧が開きます。いきものの登録や編集もここでできます。</li>
+        <li>一覧のいきものを長押しすると、上下に動かして並び替えられます。</li>
         <li>黒のいきものを選び、白のいきものをそっと近づけることができます。</li>
         <li>黒のいきものには、それが大きくなったときの自分へ、メッセージを書き残せます。</li>
         <li>右上の小さな波のボタンで、自由に泳ぐ海に戻ります。</li>
