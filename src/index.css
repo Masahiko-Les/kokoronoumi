@@ -295,27 +295,35 @@ button:disabled { cursor: default; }
 @keyframes light-ring { 0% { opacity: 0; transform: scale(0.05); } 15% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.1); } }
 @keyframes number-swell { 0% { transform: scale(1.12); } 25% { transform: scale(1.25); } 100% { transform: scale(1); } }
 
-/* 左右のボタンの間に置く、白い泡のような案内 */
+/* 水面から差す光だまりに、文字だけを浮かべる */
 .state-message {
   position: absolute;
-  top: calc(var(--safe-top) + 14px);
+  top: calc(var(--safe-top) + 12px);
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
-  padding: 9px 18px;
-  border-radius: 22px;
-  border: 1px solid #fff;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 0 24px rgba(170, 240, 255, 0.5), 0 4px 18px rgba(0, 40, 80, 0.16);
-  color: #0c2c48;
-  font-size: 13px;
+  padding: 6px 10px;
+  color: #0b3a5c;
+  font-family: var(--serif);
+  font-size: clamp(15px, 4.5vw, 18px);
   font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1.65;
+  letter-spacing: 0.1em;
+  line-height: 1.75;
   text-align: center;
   white-space: pre;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 18px rgba(255, 255, 255, 0.7);
 }
-.state-message__text { display: block; animation: message-in 0.9s ease both; }
+.state-message::before {
+  content: '';
+  position: absolute;
+  inset: -34px -72px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(246, 255, 255, 0.88), rgba(236, 253, 255, 0.64) 48%, rgba(225, 250, 255, 0.2) 78%, transparent);
+  animation: pool-breathe 7s ease-in-out infinite;
+}
+.state-message__text { display: block; animation: message-surface 1.4s ease-out both; }
+@keyframes message-surface { from { opacity: 0; filter: blur(7px); transform: translateY(5px); } }
+@keyframes pool-breathe { 50% { opacity: 0.86; transform: scale(1.04); } }
 @keyframes message-in { from { opacity: 0; } }
 
 .corner-btn {
@@ -326,7 +334,7 @@ button:disabled { cursor: default; }
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: var(--ink-soft);
+  color: rgba(11, 58, 92, 0.85);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.8s ease;
@@ -748,6 +756,8 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .boundary-handle { animation: none; }
   .release-light__bloom, .release-light__ring { display: none; }
+  .state-message::before { animation: none; }
+  .state-message__text { animation-name: message-in; }
   .state-overlay.is-confirmed .ratio-label--white .ratio-number { animation: none; }
 }
 
