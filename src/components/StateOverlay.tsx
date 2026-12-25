@@ -123,16 +123,10 @@ export function StateOverlay({
         </div>
       </div>
 
-      <p className="state-message" key={confirmed ? 'confirmed' : 'prompt'} role="status">
-        {confirmed ? (
-          `あなたの今の生きやすさは${white}%ですね`
-        ) : (
-          <>
-            <span className="nowrap">あなたの今の生きやすさを</span>
-            <wbr />
-            <span className="nowrap">表してみてください</span>
-          </>
-        )}
+      <p className="state-message" role="status">
+        <span className="state-message__text" key={confirmed ? 'confirmed' : 'prompt'}>
+          {confirmed ? `あなたの今の生きやすさは\n${white}%ですね` : 'あなたの今の生きやすさを\n表してみてください'}
+        </span>
       </p>
     </div>
   );
