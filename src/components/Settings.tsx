@@ -128,6 +128,12 @@ function Privacy() {
       </p>
       <h2 className="section-title">変更について</h2>
       <p>内容を変えるときは、このページでお知らせします。</p>
+      <h2 className="section-title">運営者・お問い合わせ</h2>
+      <p>
+        運営者：ミリエル
+        <br />
+        メール：<a href="mailto:myriel.jp@gmail.com">myriel.jp@gmail.com</a>
+      </p>
       <p className="detail-meta">2026年12月25日 制定</p>
     </>
   );
