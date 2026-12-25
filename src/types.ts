@@ -20,6 +20,8 @@ export interface Creature {
   shape: CreatureShape;
   /** 以前の登録画面で書かれた内容。新しい登録では空 */
   content: string;
+  /** 黒の生物が大きくなったときの、自分へのメッセージ */
+  message?: string;
   createdAt: string;
   updatedAt: string;
 }

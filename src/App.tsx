@@ -9,6 +9,7 @@ import { Sheet } from './components/Sheet';
 import { CreatureList } from './components/CreatureList';
 import { CreatureDetail } from './components/CreatureDetail';
 import { CreatureForm, type CreatureDraft } from './components/CreatureForm';
+import { MessageForm } from './components/MessageForm';
 import { Reflection } from './components/Reflection';
 import { Diary, type DiaryDraft, type RecordType } from './components/Diary';
 import { Settings } from './components/Settings';
@@ -17,6 +18,7 @@ import { TabBar, type Tab } from './components/TabBar';
 type View =
   | { name: 'list'; kind: CreatureKind; slow?: boolean }
   | { name: 'detail'; id: string }
+  | { name: 'message'; id: string }
   | { name: 'form'; kind: CreatureKind; editId?: string; careFor?: string; back: View };
 
 /** 割合を受け止める言葉を見せてから、一覧へ移るまでの時間 */
@@ -55,6 +57,9 @@ export default function App() {
 
   // 言葉を見せている間の記録。触れ直して調整したときは、同じ記録を書き換える
   const pendingStateId = useRef<string | null>(null);
+
+  // 自分へのメッセージの書きかけ。保存せずに戻っても、開き直せば続きから書ける
+  const [messageDrafts, setMessageDrafts] = useState<Record<string, string | undefined>>({});
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -315,6 +320,29 @@ export default function App() {
             onDelete={() => deleteCreature(c.id)}
             onChooseWhite={(w) => startCare(c, w)}
             onCreateWhite={() => setView({ name: 'form', kind: 'white', careFor: c.id, back: v })}
+            onWriteMessage={() => setView({ name: 'message', id: c.id })}
+          />
+        );
+      }
+      case 'message': {
+        const c = data.creatures.find((x) => x.id === v.id);
+        if (!c) return null;
+        return (
+          <MessageForm
+            key={c.id}
+            creature={c}
+            draft={messageDrafts[c.id]}
+            onDraftChange={(text) => setMessageDrafts((m) => ({ ...m, [c.id]: text }))}
+            onBack={() => setView({ name: 'detail', id: c.id })}
+            onSave={(message) => {
+              setMessageDrafts((m) => ({ ...m, [c.id]: undefined }));
+              const updatedAt = new Date().toISOString();
+              setData((d) => ({
+                ...d,
+                creatures: d.creatures.map((x) => (x.id === c.id ? { ...x, message, updatedAt } : x)),
+              }));
+              setView({ name: 'detail', id: c.id });
+            }}
           />
         );
       }
@@ -435,6 +463,7 @@ export default function App() {
           onResetAll={() => {
             setData(createInitialData());
             setDraft(EMPTY_DRAFT);
+            setMessageDrafts({});
             setToast('すべてのデータを削除しました');
           }}
         />

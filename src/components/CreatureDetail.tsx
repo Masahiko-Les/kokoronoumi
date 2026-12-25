@@ -13,6 +13,7 @@ interface Props {
   onDelete: () => void;
   onChooseWhite: (white: Creature) => void;
   onCreateWhite: () => void;
+  onWriteMessage: () => void;
 }
 
 export function CreatureDetail({
@@ -24,6 +25,7 @@ export function CreatureDetail({
   onDelete,
   onChooseWhite,
   onCreateWhite,
+  onWriteMessage,
 }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -45,6 +47,12 @@ export function CreatureDetail({
         <div className={`detail-hero detail-hero--${creature.kind}`}>
           <CreatureIcon kind={creature.kind} shape={creature.shape} size={96} seed={creature.id} />
           <h2 className="detail-name">{creature.name}</h2>
+          {isBlack && creature.message && (
+            <section className="self-message">
+              <h3>自分へのメッセージ</h3>
+              <p>{creature.message}</p>
+            </section>
+          )}
           {creature.content && <p className="detail-content">{creature.content}</p>}
           <p className="detail-meta">
             作成 {formatDateTime(creature.createdAt)}
@@ -111,6 +119,9 @@ export function CreatureDetail({
               </button>
               <button className="ghost-btn ghost-btn--wide" onClick={onCreateWhite}>
                 ＋ 新しい白のいきものをつくる
+              </button>
+              <button className="ghost-btn ghost-btn--wide" onClick={onWriteMessage}>
+                {creature.message ? '自分へのメッセージを書き直す' : '自分へのメッセージを書く'}
               </button>
               <button className="text-btn" onClick={onClose}>
                 今回は何もせずに海に戻る
