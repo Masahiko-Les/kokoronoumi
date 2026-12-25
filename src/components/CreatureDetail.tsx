@@ -35,7 +35,7 @@ export function CreatureDetail({
         <button className="icon-btn" onClick={onBack} aria-label="一覧に戻る">
           <BackIcon />
         </button>
-        <span className="panel-title">{isBlack ? '黒いいきもの' : '白いいきもの'}</span>
+        <span className="panel-title">{isBlack ? '黒のいきもの' : '白のいきもの'}</span>
         <button className="icon-btn" onClick={onClose} aria-label="海に戻る">
           <CloseIcon />
         </button>
@@ -75,12 +75,12 @@ export function CreatureDetail({
 
         {isBlack && (
           <section className="care-section">
-            <h3 className="section-title">どの白いいきものを近づけますか</h3>
+            <h3 className="section-title">どの白のいきものを近づけますか</h3>
             <p className="panel-lead panel-lead--tight">
               追い払うのではなく、そばに寄り添ってもらうイメージで選んでみてください。
             </p>
             {whites.length === 0 ? (
-              <p className="empty">まだ白いいきものがいません。</p>
+              <p className="empty">まだ白のいきものがいません。</p>
             ) : (
               <ul className="white-picker">
                 {whites.map((w) => (
@@ -109,10 +109,10 @@ export function CreatureDetail({
                   if (w) onChooseWhite(w);
                 }}
               >
-                この白いいきものを近づける
+                この白のいきものを近づける
               </button>
               <button className="ghost-btn ghost-btn--wide" onClick={onCreateWhite}>
-                ＋ 新しい白いいきものをつくる
+                ＋ 新しい白のいきものをつくる
               </button>
               <button className="text-btn" onClick={onClose}>
                 今回は何もせずに海に戻る
