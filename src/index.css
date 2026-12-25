@@ -241,19 +241,27 @@ button:disabled { cursor: default; }
   50% { box-shadow: 0 0 30px rgba(190, 245, 255, 0.8), inset 0 0 12px rgba(255, 255, 255, 0.45); }
 }
 
+/* 左右のボタンの間に置く、白い泡のような案内 */
 .state-message {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: calc(var(--safe-bottom) + 30px);
+  top: calc(var(--safe-top) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
   margin: 0;
+  padding: 9px 18px;
+  border-radius: 22px;
+  border: 1px solid #fff;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 24px rgba(170, 240, 255, 0.5), 0 4px 18px rgba(0, 40, 80, 0.16);
+  color: #0c2c48;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.65;
   text-align: center;
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  line-height: 1.8;
-  text-shadow: 0 0 12px rgba(150, 230, 255, 0.55), 0 1px 6px rgba(0, 20, 50, 0.5);
-  animation: message-in 0.9s ease both;
+  white-space: pre;
 }
+.state-message__text { display: block; animation: message-in 0.9s ease both; }
 @keyframes message-in { from { opacity: 0; } }
 
 .corner-btn {
@@ -303,7 +311,7 @@ button:disabled { cursor: default; }
 .toast {
   position: absolute;
   left: 50%;
-  top: calc(var(--safe-top) + 76px);
+  top: calc(var(--safe-top) + 92px);
   transform: translate(-50%, -6px);
   width: max-content;
   max-width: calc(100% - 48px);
