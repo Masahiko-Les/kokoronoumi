@@ -8,7 +8,9 @@ import {
   type DiarySubject,
   type HelpRecord,
   type StateRecord,
+  type WinRecord,
 } from '../types';
+import { FishIcon } from './FishIcon';
 import { formatDay, formatTime, shortName } from '../format';
 
 export interface DiaryDraft {
@@ -16,10 +18,11 @@ export interface DiaryDraft {
   about: DiarySubject | null;
 }
 
-export type RecordType = 'post' | 'state' | 'care' | 'help';
+export type RecordType = 'post' | 'win' | 'state' | 'care' | 'help';
 
 type Entry =
   | { type: 'post'; id: string; at: string; post: DiaryPost }
+  | { type: 'win'; id: string; at: string; win: WinRecord }
   | { type: 'state'; id: string; at: string; state: StateRecord }
   | { type: 'care'; id: string; at: string; care: CareRecord }
   | { type: 'help'; id: string; at: string; help: HelpRecord };
@@ -29,7 +32,7 @@ interface Props {
   draft: DiaryDraft;
   onDraftChange: (draft: DiaryDraft) => void;
   onPost: () => void;
-  onEdit: (id: string, text: string) => void;
+  onEdit: (type: 'post' | 'win', id: string, text: string) => void;
   onDelete: (type: RecordType, id: string) => void;
 }
 
@@ -40,17 +43,18 @@ const MAX_LENGTH = 5000;
 export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete }: Props) {
   const [limit, setLimit] = useState(PAGE);
   const [picking, setPicking] = useState(false);
-  const { diary, stateRecords, careRecords, helpRecords } = data;
+  const { diary, wins, stateRecords, careRecords, helpRecords } = data;
 
   const entries = useMemo<Entry[]>(
     () =>
       [
         ...diary.map((post): Entry => ({ type: 'post', id: post.id, at: post.createdAt, post })),
+        ...wins.map((win): Entry => ({ type: 'win', id: win.id, at: win.createdAt, win })),
         ...stateRecords.map((state): Entry => ({ type: 'state', id: state.id, at: state.recordedAt, state })),
         ...careRecords.map((care): Entry => ({ type: 'care', id: care.id, at: care.createdAt, care })),
         ...helpRecords.map((help): Entry => ({ type: 'help', id: help.id, at: help.createdAt, help })),
       ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)),
-    [diary, stateRecords, careRecords, helpRecords],
+    [diary, wins, stateRecords, careRecords, helpRecords],
   );
 
   const days: { day: string; entries: Entry[] }[] = [];
@@ -189,6 +193,7 @@ function TimelineItem({
 }) {
   const [menu, setMenu] = useState<'closed' | 'open' | 'confirm'>('closed');
   const [editing, setEditing] = useState<string | null>(null);
+  const written = entry.type === 'post' ? entry.post.text : entry.type === 'win' ? entry.win.text : null;
 
   return (
     <li className={`entry entry--${entry.type}`}>
@@ -197,6 +202,12 @@ function TimelineItem({
         {entry.type === 'post' && entry.post.about && (
           <span className={`subject subject--${entry.post.about.kind}`}>
             <span className="subject-name">{entry.post.about.name}</span>
+          </span>
+        )}
+        {entry.type === 'win' && (
+          <span className="entry-win">
+            <FishIcon size={20} />
+            できたこと
           </span>
         )}
         <button
@@ -213,15 +224,15 @@ function TimelineItem({
         </button>
       </div>
 
-      {entry.type === 'post' &&
+      {written !== null &&
         (editing === null ? (
-          <p className="entry-text">{entry.post.text}</p>
+          <p className="entry-text">{written}</p>
         ) : (
           <div className="entry-edit">
             <textarea
               className="input input--area"
               rows={4}
-              maxLength={MAX_LENGTH}
+              maxLength={entry.type === 'post' ? MAX_LENGTH : undefined}
               value={editing}
               onChange={(e) => setEditing(e.target.value)}
               aria-label="日記を編集"
@@ -231,7 +242,7 @@ function TimelineItem({
                 className="ghost-btn"
                 disabled={!editing.trim()}
                 onClick={() => {
-                  onEdit(entry.id, editing.trim());
+                  if (entry.type === 'post' || entry.type === 'win') onEdit(entry.type, entry.id, editing.trim());
                   setEditing(null);
                 }}
               >
@@ -278,11 +289,11 @@ function TimelineItem({
         <div className="entry-actions">
           {menu === 'open' ? (
             <>
-              {entry.type === 'post' && (
+              {written !== null && (
                 <button
                   className="ghost-btn"
                   onClick={() => {
-                    setEditing(entry.post.text);
+                    setEditing(written);
                     setMenu('closed');
                   }}
                 >

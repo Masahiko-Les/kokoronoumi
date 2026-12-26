@@ -1,30 +1,18 @@
 /**
- * 海の奥をときどき通り過ぎる、白いクジラとアジの群れ。
+ * 海の奥をときどき通り過ぎる、白いクジラ。
  * 心のいきものではない、ただの景色なので、淡く、ゆっくり動かす。
  */
 
-type Kind = 'whale' | 'school';
-
-interface Fish {
-  dx: number;
-  dy: number;
-  size: number;
-  phase: number;
-  depth: number;
-}
-
 interface Visitor {
-  kind: Kind;
   /** 進む向き。1 は右へ、-1 は左へ */
   dir: 1 | -1;
   /** 画面の端に入り始めてから進んだ距離 */
   travel: number;
   speed: number;
-  /** 全長(群れは広がりの幅) */
+  /** 全長 */
   length: number;
   y: number; // 0..1
   phase: number;
-  fish: Fish[];
 }
 
 const TAU = Math.PI * 2;
@@ -32,8 +20,7 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class Scenery {
   private visitor: Visitor | null = null;
-  private wait = rand(6, 12);
-  private lastKind: Kind = 'whale';
+  private wait = rand(20, 40);
   private shown = 0;
   private time = 0;
   /** クジラをいったん小さく描いておく場所。ぼかして重ねるために使う */
@@ -48,44 +35,26 @@ export class Scenery {
       v.travel += v.speed * dt;
       if (v.travel > W + v.length * 1.65) {
         this.visitor = null;
-        this.wait = rand(18, 45);
+        this.wait = rand(45, 100);
       }
       return;
     }
     if (!calm) return;
     this.wait -= dt;
     if (this.wait > 0) return;
-    this.lastKind = this.lastKind === 'whale' ? 'school' : 'whale';
-    this.visitor = this.create(this.lastKind, W, H);
+    this.visitor = this.create(W, H);
   }
 
-  private create(kind: Kind, W: number, H: number): Visitor {
-    const base = Math.min(W, H * 0.62);
-    const whale = kind === 'whale';
-    const length = whale ? Math.min(820, base * rand(1.2, 1.38)) : Math.min(280, base * 0.5);
+  private create(W: number, H: number): Visitor {
+    const length = Math.min(820, Math.min(W, H * 0.62) * rand(1.2, 1.38));
     return {
-      kind,
       dir: Math.random() < 0.5 ? 1 : -1,
       // 画面のすぐ外から始める
       travel: length * 0.42,
-      speed: whale ? rand(14, 17) : rand(17, 22),
+      speed: rand(14, 17),
       length,
-      y: whale ? rand(0.3, 0.52) : rand(0.24, 0.66),
+      y: rand(0.3, 0.52),
       phase: rand(0, TAU),
-      fish: whale
-        ? []
-        : Array.from({ length: 34 }, () => {
-            // 真ん中ほど密に、端ほどまばらに
-            const a = rand(0, TAU);
-            const r = Math.pow(Math.random(), 0.7);
-            return {
-              dx: Math.cos(a) * r * length * 0.5,
-              dy: Math.sin(a) * r * length * 0.2,
-              size: rand(length * 0.07, length * 0.1),
-              phase: rand(0, TAU),
-              depth: rand(0.45, 1),
-            };
-          }).sort((p, q) => p.depth - q.depth),
     };
   }
 
@@ -97,8 +66,7 @@ export class Scenery {
     ctx.save();
     ctx.translate(v.dir > 0 ? along : W - along, H * v.y + drift * H * 0.012);
     ctx.scale(v.dir, 1);
-    if (v.kind === 'whale') this.drawMistyWhale(ctx, v);
-    else this.drawSchool(ctx, v);
+    this.drawMistyWhale(ctx, v);
     ctx.restore();
   }
 
@@ -239,39 +207,5 @@ export class Scenery {
     ctx.lineWidth = L * 0.006;
     ctx.lineCap = 'round';
     ctx.stroke();
-  }
-
-  private drawSchool(ctx: CanvasRenderingContext2D, v: Visitor) {
-    const t = this.time;
-    for (const f of v.fish) {
-      // 群れ全体が、ゆるやかな波に沿って泳ぐ
-      const wave = f.dx * 0.018 + t * 0.35 + v.phase;
-      const x = f.dx + Math.sin(t * 0.22 + f.phase) * f.size * 0.7;
-      const y = f.dy + Math.sin(wave) * v.length * 0.035 + Math.sin(t * 0.3 + f.phase * 2) * f.size * 0.35;
-      const s = f.size;
-      const wag = Math.sin(t * 2.4 + f.phase) * 0.1;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.cos(wave) * 0.1);
-      // 体の向きがそろって変わり、銀色がゆっくり光って見える
-      const glint = 0.5 + 0.5 * Math.sin(t * 0.5 - f.dx * 0.025 + f.phase * 0.25);
-      ctx.globalAlpha = (0.24 + 0.3 * f.depth + 0.14 * glint) * this.shown;
-      ctx.beginPath();
-      ctx.moveTo(s * 0.5, 0);
-      ctx.quadraticCurveTo(s * 0.12, -s * 0.24, -s * 0.36, -s * 0.02);
-      ctx.lineTo(-s * 0.6, -s * (0.17 + wag));
-      ctx.lineTo(-s * 0.5, 0);
-      ctx.lineTo(-s * 0.6, s * (0.17 - wag));
-      ctx.lineTo(-s * 0.36, s * 0.02);
-      ctx.quadraticCurveTo(s * 0.12, s * 0.22, s * 0.5, 0);
-      ctx.closePath();
-      const g = ctx.createLinearGradient(0, -s * 0.14, 0, s * 0.14);
-      g.addColorStop(0, 'rgb(74,140,176)');
-      g.addColorStop(0.5, 'rgb(190,230,240)');
-      g.addColorStop(1, 'rgb(226,248,252)');
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.restore();
-    }
   }
 }

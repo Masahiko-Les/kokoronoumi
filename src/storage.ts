@@ -15,6 +15,7 @@ export function createInitialData(): AppData {
     careRecords: [],
     helpRecords: [],
     diary: [],
+    wins: [],
     selectedBlackId: null,
   };
 }
@@ -45,6 +46,7 @@ export function loadData(): AppData {
       careRecords: Array.isArray(parsed.careRecords) ? parsed.careRecords : [],
       helpRecords: Array.isArray(parsed.helpRecords) ? parsed.helpRecords : [],
       diary: Array.isArray(parsed.diary) ? parsed.diary : [],
+      wins: Array.isArray(parsed.wins) ? parsed.wins : [],
       white:
         typeof parsed.white === 'number'
           ? Math.min(100, Math.max(0, Math.round(parsed.white)))
