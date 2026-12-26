@@ -41,6 +41,7 @@ npm run build      # dist/ に本番ビルド
 - `src/ocean/paint.ts` — 体の塗りや輪郭など、描画で共通に使う関数
 - `src/ocean/engine.ts` — 海の描画と生物の動き（背景・光の筋・水面・気泡・粒子・境界線・寄り添いアニメーション）
 - `src/ocean/scenery.ts` — 自由遊泳のとき、奥をときどき通り過ぎるクジラ
+- `src/ocean/birth.ts` — 新しい生物を迎えたとき、海に戻って光の中から生まれる演出
 - `src/ocean/school.ts` — 「できたこと」の数だけ泳ぐアジの群れ（描くのは200匹まで）
 - `src/ocean/layout.ts` — 境界線位置と割合の変換（Canvas と DOM で共有）
 - `src/backup.ts` — バックアップの書き出しと、読み込むファイルの確認
