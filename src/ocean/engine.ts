@@ -36,6 +36,9 @@ interface Sim {
   retargetAt: number;
   angle: number;
   look: number;
+  /** 横向きに泳ぐ生物の向き(-1..1)と、これから向く側 */
+  face: number;
+  side: 1 | -1;
   alpha: number;
   removing: boolean;
   embrace: number;
@@ -351,12 +354,16 @@ export class OceanEngine {
       retargetAt: 0,
       angle: 0,
       look: 0,
+      face: 0,
+      side: 1,
       alpha: 0,
       removing: false,
       embrace: 0,
       size: 60,
     };
     this.pickWanderTarget(s);
+    s.side = s.tx < s.x ? -1 : 1;
+    s.face = s.side;
     return s;
   }
 
@@ -538,7 +545,9 @@ export class OceanEngine {
         } else {
           if (!care.wStart) care.wStart = { x: s.x, y: s.y };
           const bSize = bSim?.size ?? base;
-          const ex = (bSim?.x ?? bx) - bSize * 0.62 * (care.wStart.x <= bx ? 1 : -1);
+          // 横に長いペンギンは、顔が重ならないよう少し離れて並ぶ
+          const long = (s.shape === 'penguin' ? 0.2 : 0) + (bSim?.shape === 'penguin' ? 0.2 : 0);
+          const ex = (bSim?.x ?? bx) - bSize * (0.62 + long) * (care.wStart.x <= bx ? 1 : -1);
           const ey = (bSim?.y ?? by) - bSize * 0.12;
           const k = ease(smooth(1.2, 7.4, careEl));
           const tx = lerp(care.wStart.x, ex, k);
@@ -620,7 +629,15 @@ export class OceanEngine {
       s.flapPhase += dt * s.flapHz * (1 + Math.min(0.3, speed / 100)) * Math.PI * 2;
 
       // 傾き：進行方向へ少しだけ
-      const targetAngle = clamp(s.vx * 0.012, -0.42, 0.42);
+      let targetAngle = clamp(s.vx * 0.012, -0.42, 0.42);
+      if (s.shape === 'penguin') {
+        // 頭を前にして泳ぐ。寄り添うときは相手のほうを向き、上り下りに合わせて体を傾ける
+        if (care && Math.abs(s.look) > 0.3) s.side = s.look < 0 ? -1 : 1;
+        else if (Math.abs(s.vx) > 3) s.side = s.vx < 0 ? -1 : 1;
+        // 振り返るのに3秒ほどかける
+        s.face += clamp((s.side - s.face) * 1.6, -0.7, 0.7) * dt;
+        targetAngle = clamp(s.vy * 0.03, -0.4, 0.4) * s.face;
+      }
       s.angle += (targetAngle - s.angle) * Math.min(1, dt * 1.4);
 
       // 出現・消滅のフェード
@@ -752,6 +769,7 @@ export class OceanEngine {
         alpha: Math.min(1, alpha),
         embrace: s.embrace,
         look: s.look,
+        face: s.face,
       });
     }
 

@@ -118,87 +118,138 @@ export function drawSeal(ctx: Ctx, p: CreatureDrawParams) {
 export function drawPenguin(ctx: Ctx, p: CreatureDrawParams) {
   const pal = paletteFor(p.kind);
   const white = isWhite(p);
-  const breath = 1 + Math.sin(p.t * 1.1) * 0.02;
+  const embrace = p.embrace ?? 0;
+  // 頭を前にして泳ぐ。face は 1 が右向き、-1 が左向きで、0 ではこちらを向く。
+  // 向きを変えるときは、平らに裏返らず、正面を通ってゆっくり振り返る
+  const face = Math.max(-1, Math.min(1, p.face ?? 1));
+  const dir = face < 0 ? -1 : 1;
+  const f = Math.abs(face);
+  const mix = (a: number, b: number) => a + (b - a) * f;
   const wave = Math.sin(p.flapPhase);
+  ctx.scale(1.08, 1.08);
+  ctx.translate(-dir * f * 2, 2 + Math.sin(p.t * 0.9) * 1.2);
 
-  const body = () =>
-    mirrored(
-      ctx,
-      [0, -57],
-      [
-        [[18, -57], [29, -46], [29, -30]],
-        [[29, -20], [36, -8], [36, 14]],
-        [[36, 38], [20, 50], [0, 50]],
-      ],
-      breath,
-    );
-  const wings = [-1, 1].map((s) => () => finPath(ctx, s, s * 29, -13, 0.62 + wave * 0.3, 40, 14));
-  const foot = Math.sin(p.t * 0.95) * 1.2;
+  // 頭のほうが太く、尾に向かって細くなる体
+  const len = mix(29, 50);
+  const body = () => {
+    ctx.beginPath();
+    for (let i = 0; i < 56; i++) {
+      const a = (i / 56) * TAU;
+      const back = (1 - Math.cos(a)) / 2;
+      ctx.lineTo(dir * len * Math.cos(a), Math.sin(a) * mix(30, 25) * (1 - 0.62 * f * back * back) + mix(8, 3));
+    }
+    ctx.closePath();
+  };
+  const hx = dir * f * 37;
+  const hy = mix(-20, -7);
+  const R = 22;
+  const head = () => {
+    ctx.beginPath();
+    ctx.arc(hx, hy, R, 0, TAU);
+  };
+  // 手前の翼と、体の向こう側の翼。そろってゆっくり水をかく
+  const near = () =>
+    finPath(ctx, -dir, dir * mix(-24, 7), mix(-2, 6), mix(0.95, 1.02) + wave * 0.26, mix(32, 36), 14);
+  // 奥の翼は、振り返る途中でいったん体に隠れ、横を向くと背中の向こうに見える
+  const farLen = 34 * Math.max(0.1, Math.abs(1 - 2 * f * f * (3 - 2 * f)));
+  const far = () =>
+    finPath(ctx, dir, dir * mix(24, 4), mix(-2, -10), f < 0.5 ? 0.95 + wave * 0.26 : 4.05 - wave * 0.22, farLen, 13);
+  const kick = Math.sin(p.t * 0.95) * 1.5;
   const feet = [-1, 1].map((s) => () => {
     ctx.beginPath();
-    ctx.ellipse(s * 13, 51 + s * foot, 10, 5.4, s * 0.22, 0, TAU);
+    ctx.ellipse(-dir * f * 53, mix(20, 5) + s * 3.4 + s * kick * 0.5, 9, 4.2, dir * (s * -0.16), 0, TAU);
   });
 
-  outlineAll(ctx, pal, [...feet, ...wings, body]);
-  // くちばしと足にだけ、ほんのり色をのせる
-  const accent = white ? 'rgb(255,214,160)' : 'rgb(116,146,208)';
-  ctx.fillStyle = accent;
-  for (const f of feet) {
-    f();
-    ctx.fill();
-  }
-  const back = white ? ['rgb(150,206,236)', 'rgb(112,176,218)'] : ['rgb(30,42,82)', 'rgb(12,18,44)'];
-  const g = ctx.createLinearGradient(0, -57, 0, 50);
-  g.addColorStop(0, back[0]);
-  g.addColorStop(1, back[1]);
-  ctx.fillStyle = g;
-  for (const w of wings) {
-    w();
-    ctx.fill();
-  }
+  const top = white ? 'rgb(150,206,236)' : 'rgb(30,42,82)';
+  const low = white ? 'rgb(112,176,218)' : 'rgb(12,18,44)';
+  const g = ctx.createLinearGradient(0, -40, 0, 36);
+  g.addColorStop(0, top);
+  g.addColorStop(1, low);
+  const front = ctx.createRadialGradient(hx * 0.4, 8, 2, hx * 0.4, 10, 52);
+  front.addColorStop(0, white ? 'rgb(255,255,255)' : 'rgb(104,128,184)');
+  front.addColorStop(1, white ? 'rgb(222,244,253)' : 'rgb(56,76,126)');
 
-  paintBody(ctx, p, pal, body, -2, 54, false);
-  body();
+  outlineAll(ctx, pal, [...feet, far, body, head]);
+  ctx.fillStyle = white ? 'rgb(255,214,160)' : 'rgb(116,146,208)';
+  for (const foot of feet) {
+    foot();
+    ctx.fill();
+  }
   ctx.fillStyle = g;
-  ctx.fill();
-  // 顔からおなかへ続く、明るい部分
-  const front = () =>
-    mirrored(
-      ctx,
-      [0, -37],
-      [
-        [[3, -46], [22, -46], [22, -29]],
-        [[22, -20], [16, -15], [17, -10]],
-        [[31, 0], [31, 42], [0, 43]],
-      ],
-      breath,
-    );
+  for (const part of [far, body, head]) {
+    part();
+    ctx.fill();
+  }
+  // 明るいおなか
   ctx.save();
-  front();
+  body();
   ctx.clip();
-  const f = ctx.createRadialGradient(-3, 2, 2, 0, 4, 50);
-  f.addColorStop(0, white ? 'rgb(255,255,255)' : 'rgb(104,128,184)');
-  f.addColorStop(1, white ? 'rgb(222,244,253)' : 'rgb(56,76,126)');
-  ctx.fillStyle = f;
-  ctx.fillRect(-50, -60, 100, 120);
+  ctx.fillStyle = front;
+  ctx.beginPath();
+  ctx.ellipse(dir * f * 6, mix(14, 19), mix(21, 46), mix(23, 16), 0, 0, TAU);
+  ctx.fill();
   ctx.restore();
-  const embrace = p.embrace ?? 0;
+
+  // 顔は頭の丸みに沿って動く。横を向いても、少しこちらを見ている
+  const turn = face * 0.98 + (p.look ?? 0) * 0.08;
+  const around = (a: number) => hx + Math.sin(a) * R;
+  const eyes = [-0.5, 0.5].map((o) => ({ x: around(turn + o) * 0.96 + hx * 0.04, k: Math.max(0, Math.cos(turn + o)) }));
+  ctx.save();
+  head();
+  ctx.clip();
+  ctx.fillStyle = front;
+  for (const e of eyes) {
+    ctx.beginPath();
+    ctx.ellipse(e.x, hy + 1, 4 + 7 * e.k, 11, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(around(turn * 0.8), hy + 13, 15, 11, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+
+  const blink = blinkAmount(p.t);
+  for (const e of eyes) {
+    if (e.k < 0.12) continue;
+    ctx.fillStyle = pal.eye;
+    ctx.beginPath();
+    ctx.ellipse(e.x, hy, 2.6 * Math.min(1, 0.35 + e.k), 3.3 * (1 - blink * 0.85), 0, 0, TAU);
+    ctx.fill();
+    if (pal.eyeShine && blink < 0.3) {
+      ctx.fillStyle = pal.eyeShine;
+      ctx.beginPath();
+      ctx.arc(e.x - 0.7, hy - 1.2, 0.75, 0, TAU);
+      ctx.fill();
+    }
+  }
+  // くちばし。横を向くほど、前に突き出て見える
+  const bx = around(turn) - dir * f * 5;
+  const at = (x: number, y: number): Pt => [bx + dir * x, hy + y];
+  ctx.fillStyle = white ? 'rgb(255,200,136)' : 'rgb(150,182,236)';
+  ctx.beginPath();
+  ctx.moveTo(...at(-mix(5, 1), mix(4, 2)));
+  ctx.quadraticCurveTo(...at(mix(0, 7), mix(0, 0.5)), ...at(mix(5, 17), mix(4, 6.5)));
+  ctx.quadraticCurveTo(...at(mix(2, 8), mix(9.5, 10)), ...at(0, 10));
+  ctx.quadraticCurveTo(...at(-mix(2, 2), mix(9.5, 8)), ...at(-mix(5, 1), mix(4, 2)));
+  ctx.closePath();
+  ctx.fill();
+
   if (embrace > 0) {
-    body();
     ctx.fillStyle = `rgba(200,235,255,${0.2 * embrace})`;
+    // 重なりが二重に明るくならないよう、頭と体をひとつの形として塗る
+    body();
+    ctx.moveTo(hx + R, hy);
+    ctx.arc(hx, hy, R, 0, TAU, dir < 0);
     ctx.fill();
   }
 
-  drawFace(ctx, p, pal, -29, { gap: 11, scale: 1.2, mouth: false });
-  const look = (p.look ?? 0) * 2.2;
-  ctx.beginPath();
-  ctx.moveTo(look - 5, -25);
-  ctx.quadraticCurveTo(look, -29, look + 5, -25);
-  ctx.quadraticCurveTo(look + 2, -19.5, look, -19);
-  ctx.quadraticCurveTo(look - 2, -19.5, look - 5, -25);
-  ctx.closePath();
-  ctx.fillStyle = white ? 'rgb(255,200,136)' : 'rgb(150,182,236)';
+  // 手前の翼
+  near();
+  ctx.fillStyle = g;
   ctx.fill();
+  ctx.strokeStyle = pal.rim;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
 }
 
 // ------------------------------------------------------------------ ウミガメ
