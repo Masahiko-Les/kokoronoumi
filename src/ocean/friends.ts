@@ -1,4 +1,5 @@
-import { blinkAmount, drawFace, paletteFor, type CreatureDrawParams, type Palette } from './clione';
+import type { CreatureShape } from '../types';
+import { blinkAmount, paletteFor, type CreatureDrawParams, type Palette } from './clione';
 import { outlineAll, paintBody, ribbonPath, TAU, type Ctx, type Pt } from './paint';
 
 /**
@@ -14,19 +15,6 @@ function limbFill(ctx: Ctx, pal: Palette, y0: number, y1: number) {
   g.addColorStop(0, pal.body[1]);
   g.addColorStop(1, pal.body[2]);
   return g;
-}
-
-/** 左右対称の輪郭。右半分のベジェだけを渡す(上の中央から下の中央まで) */
-function mirrored(ctx: Ctx, top: Pt, half: [Pt, Pt, Pt][], b = 1) {
-  ctx.beginPath();
-  ctx.moveTo(top[0], top[1]);
-  for (const [c1, c2, e] of half) ctx.bezierCurveTo(c1[0] * b, c1[1], c2[0] * b, c2[1], e[0] * b, e[1]);
-  for (let i = half.length - 1; i >= 0; i--) {
-    const [c1, c2] = half[i];
-    const e = i > 0 ? half[i - 1][2] : top;
-    ctx.bezierCurveTo(-c2[0] * b, c2[1], -c1[0] * b, c1[1], -e[0] * b, e[1]);
-  }
-  ctx.closePath();
 }
 
 /** 付け根から先へ伸びる、丸い葉のようなひれ。angle は真下が 0、外向きが正 */
@@ -45,69 +33,149 @@ function finPath(ctx: Ctx, side: number, x: number, y: number, angle: number, le
   ctx.closePath();
 }
 
+/** 頭を前にして泳ぎ、進む方向へ向きを変える生物 */
+export const SWIMMERS: ReadonlySet<CreatureShape> = new Set<CreatureShape>(['penguin', 'seal', 'turtle']);
+
+type P3 = [number, number, number];
+
+/**
+ * 体の中の位置(前, 上, 横)を、今の向きで画面上の位置に直す。
+ * face は 1 が右向き、-1 が左向き、0 が正面。少し上から見下ろした形にする。
+ */
+function viewFrom(face: number) {
+  const c = Math.sqrt(Math.max(0, 1 - face * face));
+  const TILT = 0.24;
+  const depth = ([x, y, z]: P3) => (x * c - z * face) * Math.cos(TILT) + y * Math.sin(TILT);
+  const point = ([x, y, z]: P3): Pt => [
+    x * face + z * c,
+    -y * Math.cos(TILT) + (x * c - z * face) * Math.sin(TILT),
+  ];
+  return { point, depth, c };
+}
+
+/** 付け根から先へ伸びるひれ */
+function finBetween(ctx: Ctx, [x0, y0]: Pt, [x1, y1]: Pt, w: number) {
+  const len = Math.max(w * 0.7, Math.hypot(x1 - x0, y1 - y0));
+  const side = x1 < x0 ? -1 : 1;
+  finPath(ctx, side, x0, y0, Math.atan2((x1 - x0) * side, y1 - y0), len, w);
+}
+
+/** 頭の丸みに沿った目。奥に回った目は見えなくなる */
+function eyesOnHead(ctx: Ctx, p: CreatureDrawParams, pal: Palette, hx: number, y: number, R: number, turn: number, scale: number) {
+  const blink = blinkAmount(p.t);
+  for (const o of [-0.5, 0.5]) {
+    const k = Math.cos(turn + o);
+    if (k < 0.14) continue;
+    const x = hx + Math.sin(turn + o) * R * 0.96;
+    ctx.fillStyle = pal.eye;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 2.4 * scale * Math.min(1, 0.4 + k), 3 * scale * (1 - blink * 0.85), 0, 0, TAU);
+    ctx.fill();
+    if (pal.eyeShine && blink < 0.3) {
+      ctx.fillStyle = pal.eyeShine;
+      ctx.beginPath();
+      ctx.arc(x - 0.7 * scale, y - 1.1 * scale, 0.7 * scale, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+
 // ------------------------------------------------------------------ アザラシ
 
 export function drawSeal(ctx: Ctx, p: CreatureDrawParams) {
   const pal = paletteFor(p.kind);
-  const breath = 1 + Math.sin(p.t * 1.1) * 0.022;
+  const face = Math.max(-1, Math.min(1, p.face ?? 1));
+  const dir = face < 0 ? -1 : 1;
+  const f = Math.abs(face);
+  const mix = (a: number, b: number) => a + (b - a) * f;
+  const { point } = viewFrom(face);
   const wave = Math.sin(p.flapPhase);
-  const tail = Math.sin(p.t * 0.95) * 0.12;
-  // ふっくらしているぶん、少し小さくして他の生物と大きさをそろえる
-  ctx.scale(0.92, 0.92);
+  const tail = Math.sin(p.t * 0.95);
+  const breath = 1 + Math.sin(p.t * 1.1) * 0.015;
+  ctx.translate(dir * f * 4, Math.sin(p.t * 0.9) * 1.2);
 
-  const body = () =>
-    mirrored(
-      ctx,
-      [0, -50],
-      [
-        [[21, -50], [33, -38], [33.5, -22]],
-        [[34, -13], [43, -4], [44, 14]],
-        [[45, 37], [24, 48], [0, 48]],
-      ],
-      breath,
-    );
-  const fins = [-1, 1].flatMap((s) => [
-    () => finPath(ctx, s, s * 34, 6, 0.95 + wave * 0.2, 27, 15),
-    () => finPath(ctx, s, s * 6, 42, 0.62 + tail * s, 24, 14),
-  ]);
-  outlineAll(ctx, pal, [...fins, body]);
-  ctx.fillStyle = limbFill(ctx, pal, -4, 60);
-  for (const fin of fins) {
+  // まるまるとした体が、尾に向かって細くなる
+  const len = mix(33, 48);
+  const R = 25;
+  const hx = dir * f * 28;
+  const hy = mix(-10, -8);
+  const sx = hx + dir * f * 20.5;
+  const shape = () => {
+    ctx.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const a = (i / 60) * TAU;
+      const back = (1 - Math.cos(a)) / 2;
+      ctx.lineTo(
+        dir * len * Math.cos(a) * breath,
+        Math.sin(a) * mix(32, 28) * breath * (1 - 0.66 * f * back * back) + mix(5, 3 + tail * back * 1.5),
+      );
+    }
+    ctx.closePath();
+    ctx.moveTo(hx + R, hy);
+    ctx.arc(hx, hy, R, 0, TAU, dir < 0);
+    // 横を向くと、鼻先が少し前に出る
+    ctx.moveTo(sx + 8.5, hy + 8);
+    ctx.arc(sx, hy + 8, 8.5, 0, TAU, dir < 0);
+  };
+  const hind = [-1, 1].map((s) => () =>
+    finBetween(ctx, point([-42, -5 + tail, s * 3]), point([-63, -9 + s * 5 + tail * 3, s * 11]), 11),
+  );
+  const flipper = (s: number) => () =>
+    finBetween(ctx, point([8, -12, s * 24]), point([-10, -30 - wave * 6, s * 42]), 14);
+  // 横を向いているとき、右向きなら z が負のほうが手前になる
+  const near = flipper(-dir);
+  const far = flipper(dir);
+
+  outlineAll(ctx, pal, [...hind, far, shape]);
+  ctx.fillStyle = limbFill(ctx, pal, -10, 40);
+  for (const fin of [...hind, far]) {
     fin();
     ctx.fill();
   }
-  paintBody(ctx, p, pal, body, -4, 52, false);
+  paintBody(ctx, p, pal, shape, 0, 54, false);
+  near();
+  ctx.fillStyle = limbFill(ctx, pal, 0, 40);
+  ctx.fill();
+  ctx.strokeStyle = pal.rim;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
 
-  const look = (p.look ?? 0) * 2.2;
-  drawFace(ctx, p, pal, -22, { gap: 12.5, scale: 1.5, mouth: false });
-  // ふっくらした口もとと鼻、ひげ
-  const white = isWhite(p);
-  ctx.fillStyle = white ? 'rgba(255,255,255,0.9)' : 'rgba(84,108,164,0.75)';
-  for (const s of [-1, 1]) {
+  // 顔。横を向いても、少しこちらを見ている
+  const turn = face * 0.96 + (p.look ?? 0) * 0.08;
+  eyesOnHead(ctx, p, pal, hx, hy - 1, R, turn, 1.35);
+  const around = (a: number) => hx + Math.sin(a) * R * mix(1.02, 1.08);
+  const my = hy + 9;
+  ctx.fillStyle = isWhite(p) ? 'rgba(255,255,255,0.92)' : 'rgba(84,108,164,0.8)';
+  for (const o of [-0.2, 0.2]) {
     ctx.beginPath();
-    ctx.ellipse(s * 4.6 + look, -11.5, 6, 4.9, 0, 0, TAU);
+    ctx.ellipse(around(turn + o), my, 2.6 + 3.4 * Math.max(0, Math.cos(turn + o)), 4.9, 0, 0, TAU);
     ctx.fill();
   }
   const ink = pal.mouth ?? 'rgba(196,228,255,0.8)';
+  const nx = around(turn) + dir * f * 5;
   ctx.fillStyle = ink;
   ctx.beginPath();
-  ctx.ellipse(look, -15.6, 3, 2.1, 0, 0, TAU);
+  ctx.ellipse(nx, my - 4, mix(3, 2.4), 2.1, 0, 0, TAU);
   ctx.fill();
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 0.9;
   ctx.lineCap = 'round';
+  ctx.lineWidth = 0.9;
   ctx.beginPath();
   for (const s of [-1, 1]) {
-    ctx.moveTo(look, -13.6);
-    ctx.quadraticCurveTo(look + s * 0.6, -9.6, look + s * 4.4, -10);
+    // 奥の側の口もとは、横を向くにつれて短くなる
+    const k = s === dir ? 1 - f * 0.85 : 1;
+    ctx.moveTo(nx, my - 2);
+    ctx.quadraticCurveTo(nx + s * 0.6 * k, my + 2, nx + s * 4.4 * k, my + 1.6);
   }
   ctx.stroke();
   ctx.lineWidth = 0.55;
   ctx.beginPath();
   for (const s of [-1, 1]) {
-    for (const k of [-1, 0, 1]) {
-      ctx.moveTo(look + s * 10, -11.5 + k * 1.9);
-      ctx.lineTo(look + s * 19.5, -12 + k * 4.1);
+    const k = s === dir ? 1 - f : 1;
+    if (k < 0.1) continue;
+    for (const j of [-1, 0, 1]) {
+      ctx.moveTo(nx + s * mix(8, 11) * k, my + j * 1.9);
+      ctx.lineTo(nx + s * mix(17, 21) * k, my - 0.5 + j * 4.1);
     }
   }
   ctx.stroke();
@@ -257,73 +325,88 @@ export function drawPenguin(ctx: Ctx, p: CreatureDrawParams) {
 export function drawTurtle(ctx: Ctx, p: CreatureDrawParams) {
   const pal = paletteFor(p.kind);
   const white = isWhite(p);
-  const breath = 1 + Math.sin(p.t * 1.1) * 0.015;
+  const face = Math.max(-1, Math.min(1, p.face ?? 1));
+  const dir = face < 0 ? -1 : 1;
+  const f = Math.abs(face);
+  const mix = (a: number, b: number) => a + (b - a) * f;
+  const { point, depth, c } = viewFrom(face);
   // 大きな前ひれで、ゆったり水をかく
   const stroke = Math.sin(p.flapPhase);
   const rear = Math.sin(p.flapPhase - 1.1);
+  ctx.translate(-dir * f * 7, 2 + Math.sin(p.t * 0.9) * 1.2);
 
+  // 甲羅は、前後に長い丸屋根の形
+  const LX = 38;
+  const LY = 30;
+  const LZ = 31;
+  const half = Math.hypot(LX * face, LZ * c);
+  const shell = () => {
+    ctx.beginPath();
+    ctx.ellipse(0, 4, half, LY, 0, Math.PI, TAU);
+    ctx.ellipse(0, 4, half, 8, 0, 0, Math.PI);
+    ctx.closePath();
+  };
+  const belly = () => {
+    ctx.beginPath();
+    ctx.ellipse(0, 7, half * 0.9, 13, 0, 0, TAU);
+  };
+  const [hx, hy] = point([46, 3, 0]);
+  const R = 16.5;
   const head = () => {
     ctx.beginPath();
-    ctx.ellipse(0, -40, 20, 18.5, 0, 0, TAU);
+    ctx.arc(hx, hy, R, 0, TAU);
   };
-  const fins = [-1, 1].flatMap((s) => [
-    () => finPath(ctx, s, s * 23, -14, 1.12 + stroke * 0.28, 46, 17),
-    () => finPath(ctx, s, s * 20, 33, 0.72 + rear * 0.16, 24, 14),
-  ]);
-  const tail = () => finPath(ctx, 1, 0, 44, rear * 0.12, 13, 8);
-  const shell = () =>
-    mirrored(
-      ctx,
-      [0, -28],
-      [
-        [[22, -28], [37, -14], [37, 7]],
-        [[37, 30], [18, 48], [0, 50]],
-      ],
-      breath,
-    );
+  const neck = () => ribbonPath(ctx, [point([24, -3, 0]), point([35, -1, 0]), [hx, hy + 2]], 20, 20);
+  const front = (s: number) => () =>
+    finBetween(ctx, point([20, -5, s * 24]), point([-12, -24 - stroke * 13, s * 54]), 17);
+  const back = (s: number) => () =>
+    finBetween(ctx, point([-26, -6, s * 17]), point([-49, -14 - rear * 5, s * 27]), 13);
+  const near = [front(-dir)];
+  const far = [back(dir), front(dir), back(-dir)];
 
-  outlineAll(ctx, pal, [tail, ...fins, head, shell]);
-  ctx.fillStyle = limbFill(ctx, pal, -30, 56);
-  for (const part of [tail, ...fins]) {
+  outlineAll(ctx, pal, [...far, neck, belly, shell, head]);
+  ctx.fillStyle = limbFill(ctx, pal, -10, 40);
+  for (const part of [...far, neck, belly]) {
     part();
     ctx.fill();
   }
-  paintBody(ctx, p, pal, head, -40, 22, false);
 
-  // 甲羅
   shell();
-  const g = ctx.createRadialGradient(-8, -6, 2, 0, 8, 46);
+  const g = ctx.createRadialGradient(-8, -14, 2, 0, 2, 46);
   const tones = white
     ? ['rgb(206,238,250)', 'rgb(146,208,236)', 'rgb(104,176,216)']
     : ['rgb(74,98,156)', 'rgb(36,52,100)', 'rgb(16,24,56)'];
-  tones.forEach((c, i) => g.addColorStop(i / 2, c));
+  tones.forEach((tone, i) => g.addColorStop(i / 2, tone));
   ctx.fillStyle = g;
   ctx.fill();
   ctx.save();
   shell();
   ctx.clip();
-  // 甲羅のもよう
-  const hex = (cx: number, cy: number, r: number) => {
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU + TAU / 12;
-      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.94);
-    }
-    ctx.closePath();
-  };
+  // 甲羅のもよう。丸屋根に貼りついたまま、体と一緒に回る
   ctx.lineJoin = 'round';
   ctx.strokeStyle = white ? 'rgba(255,255,255,0.8)' : 'rgba(140,186,244,0.5)';
   ctx.fillStyle = white ? 'rgba(255,255,255,0.24)' : 'rgba(140,180,250,0.1)';
-  ctx.lineWidth = 1.7;
-  for (const [cx, cy] of [[0, -11], [0, 10], [0, 31], [18.2, -0.5], [-18.2, -0.5], [18.2, 20.5], [-18.2, 20.5]]) {
-    hex(cx, cy, 11.4);
+  ctx.lineWidth = 1.6;
+  const onShell = (x: number, z: number): P3 => {
+    const r = Math.min(0.999, Math.hypot(x, z));
+    return [x * LX, Math.sqrt(1 - r * r) * LY - 4, z * LZ];
+  };
+  for (const [u, v] of [[0, 0], [0.58, 0], [-0.58, 0], [0.3, 0.52], [-0.3, 0.52], [0.3, -0.52], [-0.3, -0.52]]) {
+    const n: P3 = [u / LX, Math.sqrt(Math.max(0, 1 - u * u - v * v)) / LY, v / LZ];
+    if (depth(n) < 0.001) continue;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      ctx.lineTo(...point(onShell(u + Math.cos(a) * 0.33, v + Math.sin(a) * 0.33)));
+    }
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
   }
   const embrace = p.embrace ?? 0;
   if (embrace > 0) {
     ctx.fillStyle = `rgba(200,235,255,${0.24 * embrace})`;
-    ctx.fillRect(-50, -40, 100, 100);
+    ctx.fillRect(-60, -50, 120, 100);
   }
   ctx.restore();
   shell();
@@ -331,7 +414,40 @@ export function drawTurtle(ctx: Ctx, p: CreatureDrawParams) {
   ctx.lineWidth = 0.9;
   ctx.stroke();
 
-  drawFace(ctx, p, pal, -42, { gap: 9 });
+  ctx.save();
+  ctx.translate(hx, hy);
+  paintBody(
+    ctx,
+    p,
+    pal,
+    () => {
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, TAU);
+    },
+    0,
+    20,
+    f < 0.8,
+  );
+  ctx.restore();
+
+  for (const fin of near) {
+    fin();
+    ctx.fillStyle = limbFill(ctx, pal, -10, 40);
+    ctx.fill();
+    ctx.strokeStyle = pal.rim;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+  }
+
+  const turn = face * 0.96 + (p.look ?? 0) * 0.08;
+  eyesOnHead(ctx, p, pal, hx, hy - 2, R, turn, 1.05);
+  const mx = hx + Math.sin(turn * 0.95) * R * 0.86;
+  ctx.strokeStyle = pal.mouth ?? 'rgba(196,228,255,0.7)';
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.ellipse(mx, hy + 3, mix(3.6, 2.6), 3.2, 0, Math.PI * 0.2, Math.PI * 0.8);
+  ctx.stroke();
 }
 
 // ------------------------------------------------------------------ タツノオトシゴ

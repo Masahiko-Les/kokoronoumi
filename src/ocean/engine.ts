@@ -1,5 +1,6 @@
 import type { Creature, CreatureKind, CreatureShape } from '../types';
 import { drawCreature } from './creatures';
+import { SWIMMERS } from './friends';
 import { Birth, BIRTH_HOLD } from './birth';
 import { Scenery } from './scenery';
 import { School } from './school';
@@ -545,8 +546,8 @@ export class OceanEngine {
         } else {
           if (!care.wStart) care.wStart = { x: s.x, y: s.y };
           const bSize = bSim?.size ?? base;
-          // 横に長いペンギンは、顔が重ならないよう少し離れて並ぶ
-          const long = (s.shape === 'penguin' ? 0.2 : 0) + (bSim?.shape === 'penguin' ? 0.2 : 0);
+          // 横に長い生物は、顔が重ならないよう少し離れて並ぶ
+          const long = (SWIMMERS.has(s.shape) ? 0.2 : 0) + (bSim && SWIMMERS.has(bSim.shape) ? 0.2 : 0);
           const ex = (bSim?.x ?? bx) - bSize * (0.62 + long) * (care.wStart.x <= bx ? 1 : -1);
           const ey = (bSim?.y ?? by) - bSize * 0.12;
           const k = ease(smooth(1.2, 7.4, careEl));
@@ -630,7 +631,7 @@ export class OceanEngine {
 
       // 傾き：進行方向へ少しだけ
       let targetAngle = clamp(s.vx * 0.012, -0.42, 0.42);
-      if (s.shape === 'penguin') {
+      if (SWIMMERS.has(s.shape)) {
         // 頭を前にして泳ぐ。寄り添うときは相手のほうを向き、上り下りに合わせて体を傾ける
         if (care && Math.abs(s.look) > 0.3) s.side = s.look < 0 ? -1 : 1;
         else if (Math.abs(s.vx) > 3) s.side = s.vx < 0 ? -1 : 1;
