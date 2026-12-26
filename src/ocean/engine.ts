@@ -362,14 +362,24 @@ export class OceanEngine {
       embrace: 0,
       size: 60,
     };
+    s.side = Math.random() < 0.5 ? -1 : 1;
     this.pickWanderTarget(s);
-    s.side = s.tx < s.x ? -1 : 1;
     s.face = s.side;
     return s;
   }
 
   private pickWanderTarget(s: Sim) {
     const b = this.freeBounds();
+    if (SWIMMERS.has(s.shape)) {
+      // 泳ぐ生物は、何度も左右を向かないよう、画面の端の近くまで泳いでから振り返る
+      const ahead = s.side > 0 ? b.x1 - s.x : s.x - b.x0;
+      if (ahead < (b.x1 - b.x0) * 0.25) s.side = s.side > 0 ? -1 : 1;
+      const margin = rand(0, (b.x1 - b.x0) * 0.1);
+      s.tx = s.side > 0 ? b.x1 - margin : b.x0 + margin;
+      s.ty = clamp(s.y + rand(-0.2, 0.2) * this.H, b.y0, b.y1);
+      s.retargetAt = this.time + 90;
+      return;
+    }
     // 現在地から遠すぎない場所へ、ゆっくり向かう
     const range = Math.max(this.W, this.H) * 0.45;
     s.tx = clamp(s.x + rand(-range, range), b.x0, b.x1);
@@ -586,7 +596,9 @@ export class OceanEngine {
         const dx = s.tx - s.x;
         const dy = s.ty - s.y;
         const d = Math.hypot(dx, dy) || 1;
-        const sp = s.maxSpeed * (0.6 + 0.6 * s.z) * Math.min(1, d / 80);
+        // 横切って泳ぐ生物は、ゆったり進んで、振り返るまでの間を長くとる
+        const pace = SWIMMERS.has(s.shape) ? 0.6 : 1;
+        const sp = s.maxSpeed * pace * (0.6 + 0.6 * s.z) * Math.min(1, d / 80);
         ax = ((dx / d) * sp - s.vx) * 0.45;
         ay = ((dy / d) * sp - s.vy) * 0.45;
         // ふわふわと漂う
@@ -634,7 +646,8 @@ export class OceanEngine {
       if (SWIMMERS.has(s.shape)) {
         // 頭を前にして泳ぐ。寄り添うときは相手のほうを向き、上り下りに合わせて体を傾ける
         if (care && Math.abs(s.look) > 0.3) s.side = s.look < 0 ? -1 : 1;
-        else if (Math.abs(s.vx) > 3) s.side = s.vx < 0 ? -1 : 1;
+        // ほかの生物に押されただけでは、向きを変えない。割合の画面では、遠くへ移るときだけ行き先を向く
+        else if (st && Math.abs(st.x - s.x) > s.size) s.side = st.x < s.x ? -1 : 1;
         // 振り返るのに3秒ほどかける
         s.face += clamp((s.side - s.face) * 1.6, -0.7, 0.7) * dt;
         targetAngle = clamp(s.vy * 0.03, -0.4, 0.4) * s.face;
