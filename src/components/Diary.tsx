@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
   FEELING_LABELS,
+  isUnanswered,
   type AppData,
   type CareRecord,
   type Creature,
   type DiaryPost,
   type DiarySubject,
+  type Feeling,
   type HelpRecord,
   type StateRecord,
   type WinRecord,
@@ -34,13 +36,15 @@ interface Props {
   onPost: () => void;
   onEdit: (type: 'post' | 'win', id: string, text: string) => void;
   onDelete: (type: RecordType, id: string) => void;
+  /** 気持ちの変化に、あとから答える */
+  onAnswer: (type: 'care' | 'help', id: string) => void;
 }
 
 const PAGE = 50;
 const MAX_LENGTH = 5000;
 
 /** 書いたこと・心の状態・寄り添いを、新しい順に並べたタイムライン */
-export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete }: Props) {
+export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, onAnswer }: Props) {
   const [limit, setLimit] = useState(PAGE);
   const [picking, setPicking] = useState(false);
   const { diary, wins, stateRecords, careRecords, helpRecords } = data;
@@ -133,7 +137,7 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete }: 
             <h2 className="day-title">{d.day}</h2>
             <ul className="timeline">
               {d.entries.map((e) => (
-                <TimelineItem key={`${e.type}-${e.id}`} entry={e} onEdit={onEdit} onDelete={onDelete} />
+                <TimelineItem key={`${e.type}-${e.id}`} entry={e} onEdit={onEdit} onDelete={onDelete} onAnswer={onAnswer} />
               ))}
             </ul>
           </section>
@@ -182,14 +186,29 @@ function SubjectPicker({
   );
 }
 
+function FeelingResult({ feeling, onAnswer }: { feeling: Feeling; onAnswer: () => void }) {
+  return (
+    <>
+      {feeling !== 'later' && <span className="chip">{FEELING_LABELS[feeling]}</span>}
+      {isUnanswered(feeling) && (
+        <button className="ghost-btn entry-answer" onClick={onAnswer}>
+          気持ちを記録
+        </button>
+      )}
+    </>
+  );
+}
+
 function TimelineItem({
   entry,
   onEdit,
   onDelete,
+  onAnswer,
 }: {
   entry: Entry;
   onEdit: Props['onEdit'];
   onDelete: Props['onDelete'];
+  onAnswer: Props['onAnswer'];
 }) {
   const [menu, setMenu] = useState<'closed' | 'open' | 'confirm'>('closed');
   const [editing, setEditing] = useState<string | null>(null);
@@ -274,14 +293,14 @@ function TimelineItem({
       {entry.type === 'care' && (
         <p className="entry-care">
           「{entry.care.whiteName}」が「{entry.care.blackName}」に寄り添いました
-          <span className="chip">{FEELING_LABELS[entry.care.feeling]}</span>
+          <FeelingResult feeling={entry.care.feeling} onAnswer={() => onAnswer('care', entry.id)} />
         </p>
       )}
 
       {entry.type === 'help' && (
         <p className="entry-care">
           「{entry.help.whiteName}」の力を借りました
-          <span className="chip">{FEELING_LABELS[entry.help.feeling]}</span>
+          <FeelingResult feeling={entry.help.feeling} onAnswer={() => onAnswer('help', entry.id)} />
         </p>
       )}
 

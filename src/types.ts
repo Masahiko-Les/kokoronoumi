@@ -55,14 +55,26 @@ export interface StateRecord {
   recordedAt: string;
 }
 
-export type Feeling = 'better' | 'same' | 'worse' | 'unsure';
+/** later は、白の生物の行動をやってみてから答える、という返事待ち */
+export type Feeling = 'better' | 'same' | 'worse' | 'unsure' | 'later';
 
 export const FEELING_LABELS: Record<Feeling, string> = {
   better: '少し楽になった',
   same: '変わらない',
   worse: 'つらくなった',
   unsure: 'まだ分からない',
+  later: 'やってみてから答える',
 };
+
+/** 寄り添いのあとの選択肢。行動はその場では試せないので、あとからも答えられる */
+export const CARE_CHOICES: readonly Feeling[] = ['better', 'same', 'worse', 'later'];
+/** 力を借りたあとの選択肢 */
+export const HELP_CHOICES: readonly Feeling[] = ['better', 'same', 'worse', 'unsure'];
+/** あとから答えるときの選択肢 */
+export const ANSWER_CHOICES: readonly Feeling[] = ['better', 'same', 'worse'];
+
+/** まだ気持ちの変化が決まっておらず、あとから答えられる記録か */
+export const isUnanswered = (f: Feeling) => f === 'later' || f === 'unsure';
 
 /** 黒い生物に白い生物を寄り添わせた記録 */
 export interface CareRecord {
