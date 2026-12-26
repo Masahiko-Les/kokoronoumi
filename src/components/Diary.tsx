@@ -12,6 +12,7 @@ import {
   type StateRecord,
   type WinRecord,
 } from '../types';
+import { CloseIcon } from './CreatureList';
 import { FishIcon } from './FishIcon';
 import { formatDay, formatTime, shortName } from '../format';
 
@@ -40,12 +41,13 @@ interface Props {
   onAnswer: (type: 'care' | 'help', id: string) => void;
 }
 
+const newestFirst = (a: Entry, b: Entry) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
+
 const PAGE = 50;
 const MAX_LENGTH = 5000;
 
 /** 書いたこと・心の状態・寄り添いを、新しい順に並べたタイムライン */
 export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, onAnswer }: Props) {
-  const [limit, setLimit] = useState(PAGE);
   const [picking, setPicking] = useState(false);
   const { diary, wins, stateRecords, careRecords, helpRecords } = data;
 
@@ -57,17 +59,9 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, on
         ...stateRecords.map((state): Entry => ({ type: 'state', id: state.id, at: state.recordedAt, state })),
         ...careRecords.map((care): Entry => ({ type: 'care', id: care.id, at: care.createdAt, care })),
         ...helpRecords.map((help): Entry => ({ type: 'help', id: help.id, at: help.createdAt, help })),
-      ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)),
+      ].sort(newestFirst),
     [diary, wins, stateRecords, careRecords, helpRecords],
   );
-
-  const days: { day: string; entries: Entry[] }[] = [];
-  for (const e of entries.slice(0, limit)) {
-    const day = formatDay(e.at);
-    const last = days[days.length - 1];
-    if (last?.day === day) last.entries.push(e);
-    else days.push({ day, entries: [e] });
-  }
 
   return (
     <main className="screen">
@@ -132,24 +126,75 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, on
           </p>
         )}
 
-        {days.map((d) => (
-          <section key={d.day} className="day">
-            <h2 className="day-title">{d.day}</h2>
-            <ul className="timeline">
-              {d.entries.map((e) => (
-                <TimelineItem key={`${e.type}-${e.id}`} entry={e} onEdit={onEdit} onDelete={onDelete} onAnswer={onAnswer} />
-              ))}
-            </ul>
-          </section>
-        ))}
-
-        {entries.length > limit && (
-          <button className="add-btn" onClick={() => setLimit((n) => n + PAGE)}>
-            もっと前を見る
-          </button>
-        )}
+        <Timeline entries={entries} onEdit={onEdit} onDelete={onDelete} onAnswer={onAnswer} />
       </div>
     </main>
+  );
+}
+
+interface TimelineProps {
+  entries: Entry[];
+  onEdit: Props['onEdit'];
+  onDelete: Props['onDelete'];
+  onAnswer?: Props['onAnswer'];
+}
+
+/** 日ごとにまとめて並べる */
+function Timeline({ entries, onEdit, onDelete, onAnswer }: TimelineProps) {
+  const [limit, setLimit] = useState(PAGE);
+  const days: { day: string; entries: Entry[] }[] = [];
+  for (const e of entries.slice(0, limit)) {
+    const day = formatDay(e.at);
+    const last = days[days.length - 1];
+    if (last?.day === day) last.entries.push(e);
+    else days.push({ day, entries: [e] });
+  }
+  return (
+    <>
+      {days.map((d) => (
+        <section key={d.day} className="day">
+          <h2 className="day-title">{d.day}</h2>
+          <ul className="timeline">
+            {d.entries.map((e) => (
+              <TimelineItem key={`${e.type}-${e.id}`} entry={e} onEdit={onEdit} onDelete={onDelete} onAnswer={onAnswer} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {entries.length > limit && (
+        <button className="add-btn" onClick={() => setLimit((n) => n + PAGE)}>
+          もっと前を見る
+        </button>
+      )}
+    </>
+  );
+}
+
+/** アジの群れを長押しすると開く、これまでの「できたこと」 */
+export function WinList({
+  wins,
+  onEdit,
+  onDelete,
+  onClose,
+}: Pick<Props, 'onEdit' | 'onDelete'> & { wins: WinRecord[]; onClose: () => void }) {
+  const entries = useMemo(
+    () => wins.map((win): Entry => ({ type: 'win', id: win.id, at: win.createdAt, win })).sort(newestFirst),
+    [wins],
+  );
+  return (
+    <div className="panel win-list">
+      <div className="panel-head">
+        <span className="icon-btn icon-btn--spacer" />
+        <span className="panel-title">できたこと</span>
+        <button className="icon-btn" onClick={onClose} aria-label="閉じる">
+          <CloseIcon />
+        </button>
+      </div>
+      <div className="panel-scroll">
+        {entries.length === 0 && <p className="empty">まだ、できたことはありません。</p>}
+        <Timeline entries={entries} onEdit={onEdit} onDelete={onDelete} />
+      </div>
+    </div>
   );
 }
 
@@ -208,7 +253,7 @@ function TimelineItem({
   entry: Entry;
   onEdit: Props['onEdit'];
   onDelete: Props['onDelete'];
-  onAnswer: Props['onAnswer'];
+  onAnswer?: Props['onAnswer'];
 }) {
   const [menu, setMenu] = useState<'closed' | 'open' | 'confirm'>('closed');
   const [editing, setEditing] = useState<string | null>(null);
@@ -293,14 +338,14 @@ function TimelineItem({
       {entry.type === 'care' && (
         <p className="entry-care">
           「{entry.care.whiteName}」が「{entry.care.blackName}」に寄り添いました
-          <FeelingResult feeling={entry.care.feeling} onAnswer={() => onAnswer('care', entry.id)} />
+          <FeelingResult feeling={entry.care.feeling} onAnswer={() => onAnswer?.('care', entry.id)} />
         </p>
       )}
 
       {entry.type === 'help' && (
         <p className="entry-care">
           「{entry.help.whiteName}」の力を借りました
-          <FeelingResult feeling={entry.help.feeling} onAnswer={() => onAnswer('help', entry.id)} />
+          <FeelingResult feeling={entry.help.feeling} onAnswer={() => onAnswer?.('help', entry.id)} />
         </p>
       )}
 

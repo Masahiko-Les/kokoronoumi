@@ -213,6 +213,11 @@ export class OceanEngine {
     this.school.setCount(count, release);
   }
 
+  /** アジの群れのあたりか(海の左上からの位置) */
+  isNearSchool(x: number, y: number) {
+    return this.school.isNear(x, y, this.W, this.H);
+  }
+
   /** 新しく迎えたいきものを、光の中から誕生させる。寄り添いに続くときは、上のほうで生まれる */
   startBirth(id: string, beforeCare = false) {
     const s = this.sims.get(id);
