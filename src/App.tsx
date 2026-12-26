@@ -454,11 +454,20 @@ export default function App() {
               if (v.careFor) {
                 const black = data.creatures.find((x) => x.id === v.careFor);
                 if (black) {
+                  engineRef.current?.startBirth(saved.id, true);
                   startCare(black, saved);
                   return;
                 }
               }
-              setView(v.editId ? { name: 'detail', id: saved.id } : { name: 'list', kind: saved.kind });
+              if (v.editId) {
+                setView({ name: 'detail', id: saved.id });
+                return;
+              }
+              // 海に戻り、光の中から生まれるところを見せる
+              settle();
+              setView(null);
+              setMode('free');
+              engineRef.current?.startBirth(saved.id);
             }}
           />
         );

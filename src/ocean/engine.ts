@@ -1,5 +1,6 @@
 import type { Creature, CreatureKind, CreatureShape } from '../types';
 import { drawCreature } from './creatures';
+import { Birth, BIRTH_HOLD } from './birth';
 import { Scenery } from './scenery';
 import { School } from './school';
 import {
@@ -139,6 +140,7 @@ export class OceanEngine {
   private stateAmt = 0;
   private dim = 1;
   private care: CareState | null = null;
+  private birth: Birth | null = null;
   private time = 0;
   private last = 0;
   private raf = 0;
@@ -175,6 +177,7 @@ export class OceanEngine {
     if (this.mode === mode) return;
     if (this.mode === 'care' && mode !== 'care') this.care = null;
     this.mode = mode;
+    if (mode === 'state') this.birth?.release();
     if (mode === 'free') {
       // 自由遊泳に戻るとき、それぞれ新しい目的地を持たせる
       for (const s of this.sims.values()) s.retargetAt = this.time + rand(0, 2);
@@ -206,11 +209,22 @@ export class OceanEngine {
     this.school.setCount(count, release);
   }
 
+  /** 新しく迎えたいきものを、光の中から誕生させる。寄り添いに続くときは、上のほうで生まれる */
+  startBirth(id: string, beforeCare = false) {
+    const s = this.sims.get(id);
+    if (!s) return;
+    const x = this.W * (beforeCare ? 0.28 : 0.5);
+    const y = this.H * (beforeCare ? 0.32 : 0.42);
+    this.birth = new Birth(id, s.kind, x, y, beforeCare ? 0 : 0.5);
+    Object.assign(s, { x, y, vx: 0, vy: 0, angle: 0, alpha: 0, z: 0.75, zTarget: 0.75 });
+  }
+
   startCare(blackId: string, whiteId: string, onDone: () => void) {
     this.care = {
       blackId,
       whiteId,
-      t0: this.time,
+      // 迎えたばかりの白のいきものは、生まれるのを待ってから泳ぎ始める
+      t0: this.time + (this.birth?.id === whiteId ? BIRTH_HOLD - 1.2 : 0),
       wStart: null,
       done: false,
       onDone,
@@ -475,6 +489,13 @@ export class OceanEngine {
       }
     }
 
+    // 誕生の光
+    if (this.birth) {
+      this.birth.update(dt);
+      if (this.birth.finished || !this.sims.has(this.birth.id)) this.birth = null;
+    }
+    const birth = this.birth;
+
     // 生物
     const stateTargets = this.mode === 'state' ? this.computeStateTargets() : null;
     const base = this.baseSize();
@@ -545,6 +566,10 @@ export class OceanEngine {
           if (s.y < lim) ay += (lim - s.y) * 6 * this.stateAmt;
         }
         s.look *= 1 - dt;
+      } else if (birth?.id === s.id && birth.holding) {
+        // 生まれるまでは、光の中にとどまる
+        ax = (birth.x - s.x) * 3 - s.vx * 3;
+        ay = (birth.y - s.y) * 3 - s.vy * 3;
       } else {
         // 自由遊泳：目的地へゆっくり
         if (t > s.retargetAt || Math.hypot(s.tx - s.x, s.ty - s.y) < 24) this.pickWanderTarget(s);
@@ -572,6 +597,15 @@ export class OceanEngine {
             ay += ((s.y - cy) / (dd || 1)) * (R - dd) * 0.8;
           }
         }
+        if (birth?.holding && !care) {
+          // 誕生の間は、光のまわりを空ける
+          const dd = Math.hypot(s.x - birth.x, s.y - birth.y) || 1;
+          const R = base * 1.7;
+          if (dd < R) {
+            ax += ((s.x - birth.x) / dd) * (R - dd) * 0.7;
+            ay += ((s.y - birth.y) / dd) * (R - dd) * 0.7;
+          }
+        }
         s.look *= 1 - dt;
       }
       if (!(care && (isCareBlack || isCareWhite))) s.embrace *= 1 - Math.min(1, dt * 0.6);
@@ -591,7 +625,8 @@ export class OceanEngine {
 
       // 出現・消滅のフェード
       const targetAlpha = s.removing ? 0 : 1;
-      s.alpha += (targetAlpha - s.alpha) * Math.min(1, dt * (s.removing ? 1.8 : 0.9));
+      if (birth?.id === s.id && birth.holding) s.alpha = birth.alpha;
+      else s.alpha += (targetAlpha - s.alpha) * Math.min(1, dt * (s.removing ? 1.8 : 0.9));
       if (s.removing && s.alpha < 0.02) this.sims.delete(s.id);
     }
 
@@ -703,10 +738,12 @@ export class OceanEngine {
       const depthAlpha = 0.5 + 0.5 * s.z;
       const alpha = s.alpha * (focus ? 1 : depthAlpha * this.dim + (1 - this.dim) * 0.05);
       const speed = Math.hypot(s.vx, s.vy);
+      const born = this.birth?.id === s.id ? this.birth : null;
+      born?.draw(ctx, s.x, s.y, s.size);
       drawCreature(ctx, s.shape, {
         x: s.x,
         y: s.y,
-        size: s.size,
+        size: s.size * (born?.scale ?? 1),
         angle: s.angle,
         t: t + s.phase,
         flapPhase: s.flapPhase,
