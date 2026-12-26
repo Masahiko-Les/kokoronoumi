@@ -73,8 +73,8 @@ export class School {
     }
   }
 
-  draw(ctx: CanvasRenderingContext2D, W: number, H: number) {
-    if (this.fish.length === 0 || this.shown < 0.01) return;
+  /** 群れの今の中心と広がり */
+  private place(W: number, H: number) {
     const t = this.time;
     const L = Math.min(280, Math.min(W, H * 0.62) * 0.5);
 
@@ -82,13 +82,26 @@ export class School {
     const reach = L * 0.086 * Math.sqrt(this.spread);
     const rx = Math.min(reach, W * 0.38);
     const ry = Math.min(H * 0.2, (reach * reach * 0.4) / Math.max(1, rx));
-    const unit = 1 / Math.sqrt(Math.max(1, this.spread));
-
     // 左右にゆったり往復する
     const turn = t * 0.085 + 0.6;
     const roam = Math.max(W * 0.12, W * 0.42 - rx);
     const cx = W * 0.5 - Math.cos(turn) * roam;
     const cy = H * 0.42 + Math.sin(t * 0.06 + 1) * H * 0.07;
+    return { L, rx, ry, turn, cx, cy };
+  }
+
+  /** 群れのあたりに触れているか。小さな群れでも押しやすいよう、少し広めに見る */
+  isNear(x: number, y: number, W: number, H: number) {
+    if (this.fish.length === 0 || this.shown < 0.5) return false;
+    const { rx, ry, cx, cy } = this.place(W, H);
+    return Math.hypot((x - cx) / (rx + 48), (y - cy) / (ry + 48)) <= 1;
+  }
+
+  draw(ctx: CanvasRenderingContext2D, W: number, H: number) {
+    if (this.fish.length === 0 || this.shown < 0.01) return;
+    const t = this.time;
+    const { L, rx, ry, turn, cx, cy } = this.place(W, H);
+    const unit = 1 / Math.sqrt(Math.max(1, this.spread));
 
     const g = ctx.createLinearGradient(0, -0.14, 0, 0.14);
     g.addColorStop(0, 'rgb(74,140,176)');

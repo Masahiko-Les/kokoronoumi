@@ -26,7 +26,7 @@ import { FishIcon } from './components/FishIcon';
 import { WinForm } from './components/WinForm';
 import { NextStep, type NextChoice } from './components/NextStep';
 import { Reflection } from './components/Reflection';
-import { Diary, type DiaryDraft, type RecordType } from './components/Diary';
+import { Diary, WinList, type DiaryDraft, type RecordType } from './components/Diary';
 import { Settings } from './components/Settings';
 import { TabBar, type Tab } from './components/TabBar';
 
@@ -35,10 +35,16 @@ type View =
   | { name: 'detail'; id: string }
   | { name: 'message'; id: string }
   | { name: 'support'; id: string }
+  | { name: 'wins' }
   | { name: 'form'; kind: CreatureKind; editId?: string; careFor?: string; back: View };
 
 /** 割合を受け止める言葉を見せてから、どうしたいかをたずねるまでの時間 */
 const CONFIRM_MS = 2800;
+
+/** アジの群れを押し続けて、できたことの一覧が開くまでの時間 */
+const HOLD_MS = 500;
+/** これより指が動いたら、押したとは見なさない */
+const TAP_SLOP = 12;
 
 const EMPTY_DRAFT: DiaryDraft = { text: '', about: null };
 
@@ -101,6 +107,7 @@ export default function App() {
   const stageRef = useRef<HTMLDivElement>(null);
   const insetProbe = useRef<HTMLDivElement>(null);
   const engineRef = useRef<OceanEngine | null>(null);
+  const hold = useRef<number | undefined>(undefined);
   const tap = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
 
   // ---- 永続化
@@ -206,14 +213,29 @@ export default function App() {
   const lineY = boundaryY(size.h, insets, data.white);
 
   // ---- 海へのタップ
+  const cancelHold = () => window.clearTimeout(hold.current);
   const onStageDown = (e: React.PointerEvent) => {
+    cancelHold();
     tap.current = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    if (mode !== 'free' || view || care) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!engineRef.current?.isNearSchool(e.clientX - rect.left, e.clientY - rect.top)) return;
+    hold.current = window.setTimeout(() => {
+      tap.current = null;
+      setToast(null);
+      setView({ name: 'wins' });
+    }, HOLD_MS);
+  };
+  const onStageMove = (e: React.PointerEvent) => {
+    const s = tap.current;
+    if (s?.id === e.pointerId && Math.hypot(e.clientX - s.x, e.clientY - s.y) > TAP_SLOP) cancelHold();
   };
   const onStageUp = (e: React.PointerEvent) => {
+    cancelHold();
     const s = tap.current;
     tap.current = null;
     if (!s || s.id !== e.pointerId) return;
-    if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 12 || performance.now() - s.t > 600) return;
+    if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > TAP_SLOP || performance.now() - s.t > 600) return;
     if (view || care || confirmed) return;
     if (mode === 'free') {
       setMode('state');
@@ -464,6 +486,8 @@ export default function App() {
           />
         );
       }
+      case 'wins':
+        return <WinList wins={data.wins} onEdit={editDiary} onDelete={deleteRecord} onClose={closeSheet} />;
       case 'support':
         return (
           <div className="panel">
@@ -550,7 +574,12 @@ export default function App() {
         className="stage"
         onPointerDown={onStageDown}
         onPointerUp={onStageUp}
-        onPointerCancel={() => (tap.current = null)}
+        onPointerMove={onStageMove}
+        onPointerCancel={() => {
+          cancelHold();
+          tap.current = null;
+        }}
+        onContextMenu={(e) => e.preventDefault()}
       >
         <canvas ref={canvasRef} className="ocean-canvas" />
       </div>
@@ -690,7 +719,7 @@ export default function App() {
       <Sheet
         open={!!view}
         onClose={closeSheet}
-        label="いきものの一覧"
+        label={shownView?.name === 'wins' ? 'できたことの一覧' : 'いきものの一覧'}
         slow={shownView?.name === 'list' && shownView.slow}
       >
         {shownView && renderView(shownView)}

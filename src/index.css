@@ -862,6 +862,8 @@ button:disabled { cursor: default; }
 .win-form { display: grid; gap: 14px; padding: 24px 22px 22px; max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .win-form .reflection-title { margin: 0; text-align: center; }
 .win-count { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.06em; color: var(--ink-soft); }
+/* 題名と同じ言葉を、1件ごとには繰り返さない */
+.win-list .entry-win { display: none; }
 .entry-win { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: 0.04em; color: var(--ink-soft); }
 
 .tab-bar {
