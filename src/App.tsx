@@ -556,6 +556,17 @@ export default function App() {
       )}
       {tab === 'settings' && (
         <Settings
+          data={data}
+          onRestore={(restored) => {
+            // 先に保存できるかを確かめ、できないときは今の内容を残す
+            if (!saveData(restored)) return false;
+            setData(restored);
+            setWinDraft('');
+            setDraft(EMPTY_DRAFT);
+            setMessageDrafts({});
+            setToast('バックアップの内容に戻しました');
+            return true;
+          }}
           onClearRecords={() => {
             setData((d) => ({ ...d, diary: [], wins: [], stateRecords: [], careRecords: [], helpRecords: [] }));
             setToast('日記と記録を削除しました');

@@ -1,11 +1,15 @@
 import { useState } from 'react';
+import type { AppData } from '../types';
+import { BackupPage } from './BackupPage';
 import { BackIcon } from './CreatureList';
 import { ChevronIcon } from './SortableCards';
 import { SupportPage } from './Support';
 
-type Page = 'howto' | 'support' | 'about' | 'privacy' | 'data';
+type Page = 'howto' | 'support' | 'about' | 'privacy' | 'backup' | 'data';
 
 interface Props {
+  data: AppData;
+  onRestore: (data: AppData) => boolean;
   onClearRecords: () => void;
   onResetAll: () => void;
 }
@@ -15,10 +19,11 @@ const PAGES: { id: Page; label: string }[] = [
   { id: 'support', label: '相談できるところ' },
   { id: 'about', label: 'このアプリについて' },
   { id: 'privacy', label: 'プライバシーポリシー' },
+  { id: 'backup', label: 'データのバックアップ' },
   { id: 'data', label: 'データの削除' },
 ];
 
-export function Settings({ onClearRecords, onResetAll }: Props) {
+export function Settings({ data, onRestore, onClearRecords, onResetAll }: Props) {
   const [page, setPage] = useState<Page | null>(null);
 
   if (!page) {
@@ -56,6 +61,7 @@ export function Settings({ onClearRecords, onResetAll }: Props) {
           {page === 'support' && <SupportPage />}
           {page === 'about' && <About />}
           {page === 'privacy' && <Privacy />}
+          {page === 'backup' && <BackupPage data={data} onRestore={onRestore} />}
           {page === 'data' && <DataPage onClearRecords={onClearRecords} onResetAll={onResetAll} />}
         </div>
       </div>
@@ -130,7 +136,10 @@ function Privacy() {
       </p>
       <h2 className="section-title">データの管理と削除</h2>
       <p>
-        保存した内容は「設定」の「データの削除」からいつでも消せます。ブラウザの履歴やサイトデータを消したとき、端末を替えたときは、内容が失われます。ブラウザの仕組みにより、長く開かないと自動で消えることもあります。
+        保存した内容は「設定」の「データの削除」からいつでも消せます。ブラウザの履歴やサイトデータを消したとき、端末を替えたときは、内容が失われます。ブラウザの仕組みにより、長く開かないと自動で消えることもあります。「データのバックアップ」でファイルに保存しておくと、あとから戻せます。
+      </p>
+      <p>
+        バックアップのファイルは、お使いの端末の中で作り、運営者には送られません。書いた内容がそのまま入っているので、保管する場所にご注意ください。
       </p>
       <p>
         端末のロックを解除できる人は、保存した内容を見ることができます。共用の端末ではご注意ください。
@@ -148,7 +157,7 @@ function Privacy() {
   );
 }
 
-function DataPage({ onClearRecords, onResetAll }: Props) {
+function DataPage({ onClearRecords, onResetAll }: Pick<Props, 'onClearRecords' | 'onResetAll'>) {
   return (
     <>
       <DangerItem
