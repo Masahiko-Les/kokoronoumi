@@ -764,9 +764,10 @@ button:disabled { cursor: default; }
 
 /* 振り返り */
 .reflection { padding: 30px 22px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.reflection-pair { margin: 0; font-size: 11.5px; letter-spacing: 0.14em; color: var(--ink-faint); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.reflection-pair { margin: 0; font-size: 11.5px; letter-spacing: 0.14em; color: var(--ink-faint); display: grid; gap: 4px; justify-items: center; }
 .reflection-title { margin: 12px 0 6px; font-family: var(--serif); font-weight: 300; font-size: 18px; letter-spacing: 0.16em; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
-.reflection-note { margin: 0 0 20px; font-size: 12px; letter-spacing: 0.08em; color: var(--ink-soft); }
+/* 狭い画面でも、最後の1文字だけが次の行に落ちないようにする */
+.reflection-title--ask { margin-bottom: 18px; letter-spacing: 0.08em; }
 .next-step { padding-bottom: 24px; }
 .next-step .reflection-title { margin: 0 0 20px; }
 .reflection-pair > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.7; }

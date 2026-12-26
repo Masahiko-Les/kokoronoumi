@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { FEELING_LABELS, type Feeling } from '../types';
 
 interface Props {
@@ -14,18 +13,14 @@ export function Reflection({ names, onAnswer }: Props) {
     <div className="reflection">
       <p className="reflection-pair">
         {names.map((name, i) => (
-          <Fragment key={i}>
-            {i > 0 && (
-              <span className="reflection-dot" aria-hidden="true">
-                ·
-              </span>
-            )}
-            <span>{name}</span>
-          </Fragment>
+          <span key={i}>{name}</span>
         ))}
       </p>
-      <h2 className="reflection-title">気持ちに、変化はありましたか</h2>
-      <p className="reflection-note">どの答えも、そのままで大丈夫です。</p>
+      <h2 className="reflection-title reflection-title--ask">
+        <span className="nowrap">気持ちに</span>
+        <wbr />
+        <span className="nowrap">変化はありましたか</span>
+      </h2>
       <div className="reflection-options">
         {ORDER.map((f) => (
           <button key={f} className="option-btn" onClick={() => onAnswer(f)}>
