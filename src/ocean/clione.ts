@@ -33,6 +33,8 @@ export interface CreatureDrawParams {
   embrace?: number;
   /** 進行方向に向けて顔を少しずらす (-1..1) */
   look?: number;
+  /** 横向きに泳ぐ生物の向き。1 は右、-1 は左、0 は正面 */
+  face?: number;
 }
 
 const DESIGN_H = 125;
