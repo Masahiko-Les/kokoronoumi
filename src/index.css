@@ -846,6 +846,7 @@ button:disabled { cursor: default; }
   transition: opacity 0.8s ease, visibility 0s 0.8s;
   z-index: 5;
 }
+.win-btn--left { right: auto; left: max(12px, calc(50% - 264px)); }
 .win-btn.is-visible { opacity: 1; visibility: visible; transition: opacity 0.8s ease; }
 .win-btn__icon {
   width: 48px;
@@ -971,6 +972,7 @@ button.subject { padding: 8px 14px; font-size: 13px; }
 .entry-bar { height: 5px; margin-top: 8px; border-radius: 3px; background: rgba(232, 252, 255, 0.88); overflow: hidden; }
 .entry-bar span { display: block; height: 100%; background: #0a1a40; }
 .entry-care { margin: 0; font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
+.entry-answer { display: block; margin-top: 10px; }
 .entry-care .chip { margin-left: 8px; font-size: 11.5px; line-height: 1.5; }
 
 .settings-list { list-style: none; margin: 0; padding: 0; border-radius: 20px; overflow: hidden; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); }
