@@ -353,6 +353,18 @@ export default function App() {
     });
   };
 
+  // スターをつけると上のまとまりの最後へ、外すと残りの先頭へ移る。一覧の並びは、いつもスターが上
+  const toggleStar = (target: Creature) => {
+    setData((d) => {
+      const group = d.creatures
+        .filter((c) => c.kind === target.kind)
+        .map((c) => (c.id === target.id ? { ...c, starred: !c.starred } : c));
+      const sorted = [...group.filter((c) => c.starred), ...group.filter((c) => !c.starred)];
+      let i = 0;
+      return { ...d, creatures: d.creatures.map((c) => (c.kind === target.kind ? sorted[i++] : c)) };
+    });
+  };
+
   // ---- 寄り添い
   const startCare = (black: Creature, white: Creature) => {
     setView(null);
@@ -461,6 +473,7 @@ export default function App() {
             }}
             onAdd={(kind) => setView({ name: 'form', kind, back: v })}
             onReorder={reorderCreatures}
+            onToggleStar={toggleStar}
             onClose={closeSheet}
           />
         );

@@ -44,6 +44,8 @@ export interface Creature {
   content: string;
   /** 黒の生物が大きくなったときの、自分へのメッセージ */
   message?: string;
+  /** 大事なもの。一覧でいつも上に並ぶ */
+  starred?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Creature } from '../types';
 import { shortName } from '../format';
 import { CreatureIcon } from './CreatureIcon';
@@ -10,6 +10,7 @@ interface Props {
   sorting: boolean;
   onStartSorting: () => void;
   onReorder: (ids: string[]) => void;
+  onToggleStar: (c: Creature) => void;
   onSelect: (c: Creature) => void;
 }
 
@@ -29,6 +30,8 @@ interface Drag {
   id: string;
   from: number;
   to: number;
+  /** 動かせる範囲。スターつきと、それ以外は混ざらない */
+  range: [number, number];
   offset: number;
   slots: Slot[];
   /** 指を離したあと、決まった位置へ滑り込んでいる間 */
@@ -52,7 +55,7 @@ function targetIndex(d: Drag): number {
     // 端まで運んだときに確実に入るよう、少しだけ余裕を持たせる
     if (i !== d.from && s.top + s.height / 2 < center + (i > d.from ? 1 : -1)) to++;
   });
-  return to;
+  return Math.min(d.range[1], Math.max(d.range[0], to));
 }
 
 /** 決まった位置まで動かす量 */
@@ -70,7 +73,7 @@ function moved(ids: string[], from: number, to: number): string[] {
 }
 
 /** いきものの一覧。長押しすると並び替えモードになり、そのまま上下に動かせる */
-export function SortableCards({ list, selectedBlackId, sorting, onStartSorting, onReorder, onSelect }: Props) {
+export function SortableCards({ list, selectedBlackId, sorting, onStartSorting, onReorder, onToggleStar, onSelect }: Props) {
   const ulRef = useRef<HTMLUListElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const gesture = useRef<Gesture | null>(null);
@@ -89,6 +92,26 @@ export function SortableCards({ list, selectedBlackId, sorting, onStartSorting, 
     };
   }, []);
 
+  // スターをつけ外ししたとき、カードが元の場所から新しい場所へ滑るように動く
+  const before = useRef<Map<string, number> | null>(null);
+  const cards = () => [...(ulRef.current?.children ?? [])] as HTMLElement[];
+  const toggleStar = (c: Creature) => {
+    before.current = new Map(cards().map((li, i) => [list[i].id, li.offsetTop]));
+    onToggleStar(c);
+  };
+  useLayoutEffect(() => {
+    const tops = before.current;
+    before.current = null;
+    if (!tops || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    cards().forEach((li, i) => {
+      const dy = (tops.get(list[i].id) ?? li.offsetTop) - li.offsetTop;
+      if (dy) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 700, easing: 'ease-in-out' });
+    });
+  }, [list]);
+
+  const starCount = list.filter((c) => c.starred).length;
+  const rangeOf = (i: number): [number, number] => (i < starCount ? [0, starCount - 1] : [starCount, list.length - 1]);
+
   const press = (e: React.PointerEvent, index: number, immediate: boolean) => {
     if (!e.isPrimary || e.button !== 0 || cleanup.current) return;
     const { pointerId } = e;
@@ -105,9 +128,9 @@ export function SortableCards({ list, selectedBlackId, sorting, onStartSorting, 
 
     const refresh = (g: Gesture) => {
       // 一覧の外まで引っぱると、何もない所へ画面が送られ続けるので、一覧の中にとどめる
-      const { slots, from } = g.drag;
-      const last = slots[slots.length - 1];
-      const min = slots[0].top - slots[from].top;
+      const { slots, from, range } = g.drag;
+      const last = slots[range[1]];
+      const min = slots[range[0]].top - slots[from].top;
       const max = last.top + last.height - slots[from].top - slots[from].height;
       const raw = g.y - g.startY + scroller.scrollTop - g.startScroll;
       const offset = Math.min(max, Math.max(min, raw));
@@ -140,7 +163,7 @@ export function SortableCards({ list, selectedBlackId, sorting, onStartSorting, 
         startY: y,
         y,
         startScroll: scroller.scrollTop,
-        drag: { id: ids[index], from: index, to: index, offset: 0, slots, settling: false },
+        drag: { id: ids[index], from: index, to: index, range: rangeOf(index), offset: 0, slots, settling: false },
       };
       gesture.current = g;
       setDrag(g.drag);
@@ -209,7 +232,8 @@ export function SortableCards({ list, selectedBlackId, sorting, onStartSorting, 
 
   const nudge = (e: React.KeyboardEvent, i: number) => {
     const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
-    if (to < 0 || to >= list.length) return;
+    const [first, last] = rangeOf(i);
+    if (to < first || to > last) return;
     e.preventDefault();
     onReorder(moved(list.map((c) => c.id), i, to));
   };
@@ -237,6 +261,17 @@ export function SortableCards({ list, selectedBlackId, sorting, onStartSorting, 
             <span className="creature-card__name">{c.name}</span>
             {!sorting && <ChevronIcon />}
           </button>
+          <button
+            className={`star-btn ${c.starred ? 'is-on' : ''}`}
+            aria-pressed={!!c.starred}
+            aria-label={`「${shortName(c.name)}」にスターをつける`}
+            onPointerDown={(e) => press(e, i, false)}
+            onClick={() => {
+              if (!sorting) toggleStar(c);
+            }}
+          >
+            <StarIcon />
+          </button>
           {sorting && (
             <button
               className="grip"
@@ -252,6 +287,19 @@ export function SortableCards({ list, selectedBlackId, sorting, onStartSorting, 
         </li>
       ))}
     </ul>
+  );
+}
+
+function StarIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
