@@ -976,6 +976,8 @@ button.subject { padding: 8px 14px; font-size: 13px; }
 .settings-list li + li { border-top: 1px solid rgba(255, 255, 255, 0.1); }
 .settings-list button { width: 100%; min-height: 56px; padding: 0 16px 0 20px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; letter-spacing: 0.04em; text-align: left; }
 .settings-list button:active { background: rgba(255, 255, 255, 0.1); }
+.danger-item > .ghost-btn + .field-error { margin-top: 12px; }
+.backup-summary { padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); }
 .danger-item { padding: 16px 18px 18px; margin-bottom: 14px; border-radius: 20px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); }
 
 @media (max-width: 360px) {

@@ -30,29 +30,33 @@ function upgradeCreature(c: Creature): Creature {
   };
 }
 
+/** 以前の形式や欠けている項目を補って、今の形にそろえる */
+export function normalizeData(parsed: Partial<AppData>): AppData {
+  const base = createInitialData();
+  return {
+    ...base,
+    ...parsed,
+    creatures: Array.isArray(parsed.creatures)
+      ? parsed.creatures.map(upgradeCreature)
+      : base.creatures,
+    stateRecords: Array.isArray(parsed.stateRecords) ? parsed.stateRecords : [],
+    careRecords: Array.isArray(parsed.careRecords) ? parsed.careRecords : [],
+    helpRecords: Array.isArray(parsed.helpRecords) ? parsed.helpRecords : [],
+    diary: Array.isArray(parsed.diary) ? parsed.diary : [],
+    wins: Array.isArray(parsed.wins) ? parsed.wins : [],
+    white:
+      typeof parsed.white === 'number'
+        ? Math.min(100, Math.max(0, Math.round(parsed.white)))
+        : base.white,
+    version: 1,
+  };
+}
+
 export function loadData(): AppData {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return createInitialData();
-    const parsed = JSON.parse(raw) as Partial<AppData>;
-    const base = createInitialData();
-    return {
-      ...base,
-      ...parsed,
-      creatures: Array.isArray(parsed.creatures)
-        ? parsed.creatures.map(upgradeCreature)
-        : base.creatures,
-      stateRecords: Array.isArray(parsed.stateRecords) ? parsed.stateRecords : [],
-      careRecords: Array.isArray(parsed.careRecords) ? parsed.careRecords : [],
-      helpRecords: Array.isArray(parsed.helpRecords) ? parsed.helpRecords : [],
-      diary: Array.isArray(parsed.diary) ? parsed.diary : [],
-      wins: Array.isArray(parsed.wins) ? parsed.wins : [],
-      white:
-        typeof parsed.white === 'number'
-          ? Math.min(100, Math.max(0, Math.round(parsed.white)))
-          : base.white,
-      version: 1,
-    };
+    return normalizeData(JSON.parse(raw) as Partial<AppData>);
   } catch {
     return createInitialData();
   }
