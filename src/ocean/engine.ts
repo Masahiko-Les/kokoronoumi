@@ -1,6 +1,7 @@
 import type { Creature, CreatureKind, CreatureShape } from '../types';
 import { drawCreature } from './creatures';
 import { Scenery } from './scenery';
+import { School } from './school';
 import {
   boundaryY,
   LABEL_GAP,
@@ -130,6 +131,7 @@ export class OceanEngine {
   private bubbles: Bubble[] = [];
   private rays: Ray[] = [];
   private scenery = new Scenery();
+  private school = new School();
   private mode: OceanMode = 'free';
   private white = 68;
   private bright = 0.68;
@@ -197,6 +199,11 @@ export class OceanEngine {
       }
       this.sims.set(c.id, this.spawn(c, initial));
     }
+  }
+
+  /** アジの数。release が true のとき、最後の1匹は画面の端から泳いでくる */
+  setSchool(count: number, release: boolean) {
+    this.school.setCount(count, release);
   }
 
   startCare(blackId: string, whiteId: string, onDone: () => void) {
@@ -433,6 +440,7 @@ export class OceanEngine {
 
   private update(dt: number) {
     this.scenery.update(dt, this.W, this.H, this.mode === 'free');
+    this.school.update(dt, this.mode === 'free');
     const t = this.time;
     const W = this.W;
     const H = this.H;
@@ -674,8 +682,9 @@ export class OceanEngine {
     }
     ctx.globalCompositeOperation = 'source-over';
 
-    // 奥を通り過ぎるクジラやアジの群れ
+    // 奥を通り過ぎるクジラと、できたことの数だけいるアジの群れ
     this.scenery.draw(ctx, W, H);
+    this.school.draw(ctx, W, H);
 
     // 奥の光の粒
     this.drawMotes(false);

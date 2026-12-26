@@ -13,6 +13,8 @@ import { CreatureForm, type CreatureDraft } from './components/CreatureForm';
 import { BackIcon } from './components/CreatureList';
 import { SupportPage } from './components/Support';
 import { MessageForm } from './components/MessageForm';
+import { FishIcon } from './components/FishIcon';
+import { WinForm } from './components/WinForm';
 import { NextStep, type NextChoice } from './components/NextStep';
 import { Reflection } from './components/Reflection';
 import { Diary, type DiaryDraft, type RecordType } from './components/Diary';
@@ -59,6 +61,10 @@ export default function App() {
   const [choosing, setChoosing] = useState(false);
   // 白のいきものの力を借りたあと、気持ちの変化をたずねている間
   const [helping, setHelping] = useState(false);
+  // 「できたこと」を書いている間。書きかけは、閉じても残しておく
+  const [winning, setWinning] = useState(false);
+  const [winDraft, setWinDraft] = useState('');
+  const releasing = useRef(false);
   const [toast, setToast] = useState<string | null>(null);
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
   const [insets, setInsets] = useState<Insets>({ top: 0, bottom: 0 });
@@ -125,6 +131,10 @@ export default function App() {
     // 初回の案内では海だけを見せ、始まってから生物たちが現れる
     engineRef.current?.setCreatures(started ? data.creatures : []);
   }, [data.creatures, started]);
+  useEffect(() => {
+    engineRef.current?.setSchool(started ? data.wins.length : 0, releasing.current);
+    releasing.current = false;
+  }, [data.wins.length, started]);
   useEffect(() => {
     engineRef.current?.setWhite(data.white);
   }, [data.white]);
@@ -226,13 +236,26 @@ export default function App() {
     setData((d) => ({ ...d, diary: [...d.diary, post] }));
     setDraft(EMPTY_DRAFT);
   };
-  const editDiary = (id: string, text: string) => {
+  const postWin = () => {
+    const now = new Date().toISOString();
+    const win = { id: newId('a'), text: winDraft.trim(), createdAt: now, updatedAt: now };
+    releasing.current = true;
+    setData((d) => ({ ...d, wins: [...d.wins, win] }));
+    setWinDraft('');
+    setWinning(false);
+  };
+  const editDiary = (type: 'post' | 'win', id: string, text: string) => {
     const updatedAt = new Date().toISOString();
+    if (type === 'win') {
+      setData((d) => ({ ...d, wins: d.wins.map((w) => (w.id === id ? { ...w, text, updatedAt } : w)) }));
+      return;
+    }
     setData((d) => ({ ...d, diary: d.diary.map((p) => (p.id === id ? { ...p, text, updatedAt } : p)) }));
   };
   const deleteRecord = (type: RecordType, id: string) => {
     setData((d) => {
       if (type === 'post') return { ...d, diary: d.diary.filter((p) => p.id !== id) };
+      if (type === 'win') return { ...d, wins: d.wins.filter((w) => w.id !== id) };
       if (type === 'state') return { ...d, stateRecords: d.stateRecords.filter((r) => r.id !== id) };
       if (type === 'help') return { ...d, helpRecords: d.helpRecords.filter((r) => r.id !== id) };
       return { ...d, careRecords: d.careRecords.filter((r) => r.id !== id) };
@@ -534,17 +557,28 @@ export default function App() {
       {tab === 'settings' && (
         <Settings
           onClearRecords={() => {
-            setData((d) => ({ ...d, diary: [], stateRecords: [], careRecords: [], helpRecords: [] }));
+            setData((d) => ({ ...d, diary: [], wins: [], stateRecords: [], careRecords: [], helpRecords: [] }));
             setToast('日記と記録を削除しました');
           }}
           onResetAll={() => {
             setData(createInitialData());
+            setWinDraft('');
             setDraft(EMPTY_DRAFT);
             setMessageDrafts({});
             setToast('すべてのデータを削除しました');
           }}
         />
       )}
+      <button
+        className={`win-btn ${started && tab === 'sea' && mode === 'free' && !view && !care ? 'is-visible' : ''}`}
+        onClick={() => setWinning(true)}
+      >
+        <span className="win-btn__icon">
+          <FishIcon />
+        </span>
+        できたこと
+      </button>
+
       <TabBar tab={tab} visible={started && !care && !view} onSelect={selectTab} />
 
       <div className={`toast ${toast ? 'is-visible' : ''}`} role="status">
@@ -558,6 +592,10 @@ export default function App() {
         slow={shownView?.name === 'list' && shownView.slow}
       >
         {shownView && renderView(shownView)}
+      </Sheet>
+
+      <Sheet open={winning} onClose={() => setWinning(false)} label="できたこと" variant="dialog" solid>
+        <WinForm count={data.wins.length} text={winDraft} onChange={setWinDraft} onSubmit={postWin} />
       </Sheet>
 
       <Sheet open={choosing} onClose={closeNext} label="いま、どうしたいですか" variant="dialog">

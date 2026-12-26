@@ -99,6 +99,14 @@ export interface DiaryPost {
   updatedAt: string;
 }
 
+/** 日々の小さなできたこと。1つにつき、海のアジが1匹増える */
+export interface WinRecord {
+  id: string;
+  text: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   version: 1;
   creatures: Creature[];
@@ -108,5 +116,6 @@ export interface AppData {
   careRecords: CareRecord[];
   helpRecords: HelpRecord[];
   diary: DiaryPost[];
+  wins: WinRecord[];
   selectedBlackId: string | null;
 }

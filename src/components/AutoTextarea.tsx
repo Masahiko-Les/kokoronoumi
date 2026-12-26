@@ -11,7 +11,7 @@ export function AutoTextarea({ value, className = '', ...rest }: Props) {
     if (!el) return;
     const fit = () => {
       // 高さを測り直す間に、画面のスクロール位置がずれないようにする
-      const scroller = el.closest('.panel-scroll');
+      const scroller = el.closest('.panel-scroll, .win-form');
       const top = scroller?.scrollTop ?? 0;
       el.style.height = 'auto';
       el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;

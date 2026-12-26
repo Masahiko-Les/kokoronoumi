@@ -42,6 +42,8 @@ button:disabled { cursor: default; }
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  /* 入力欄に触れたとき、画面全体が横にずれないようにする */
+  overflow: clip;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -824,6 +826,42 @@ button:disabled { cursor: default; }
 }
 
 /* ---- 下のタブ ---- */
+/* できたことを書くと、海にアジが1匹増える */
+.win-btn {
+  position: absolute;
+  right: max(12px, calc(50% - 264px));
+  bottom: calc(var(--tab-h) + var(--safe-bottom) + 12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 60px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  text-shadow: 0 1px 6px rgba(0, 20, 50, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.8s ease, visibility 0s 0.8s;
+  z-index: 5;
+}
+.win-btn.is-visible { opacity: 1; visibility: visible; transition: opacity 0.8s ease; }
+.win-btn__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(200, 240, 255, 0.16);
+  border: 1px solid rgba(225, 250, 255, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.win-form { display: grid; gap: 14px; padding: 24px 22px 22px; max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.win-form .reflection-title { margin: 0; text-align: center; }
+.win-count { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.06em; color: var(--ink-soft); }
+.entry-win { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: 0.04em; color: var(--ink-soft); }
+
 .tab-bar {
   position: absolute;
   left: 0;
