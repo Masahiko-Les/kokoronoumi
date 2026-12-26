@@ -219,6 +219,13 @@ export class OceanEngine {
     this.mode = 'care';
   }
 
+  /** 寄り添いを最後まで待たずに終える。いきものの動きは途中で飛ばさず、そのまま続ける */
+  skipCare() {
+    if (!this.care || this.care.done) return;
+    this.care.done = true;
+    this.care.onDone();
+  }
+
   // ---------------------------------------------------------------- setup
 
   private resize = () => {

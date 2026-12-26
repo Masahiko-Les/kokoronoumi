@@ -370,6 +370,7 @@ export default function App() {
             onChooseWhite={(w) => startCare(c, w)}
             onCreateWhite={() => setView({ name: 'form', kind: 'white', careFor: c.id, back: v })}
             onWriteMessage={() => setView({ name: 'message', id: c.id })}
+            cares={data.careRecords.filter((r) => r.blackId === c.id)}
             helps={data.helpRecords.filter((r) => r.whiteId === c.id)}
             onHelped={() => setHelping(true)}
             onOpenSupport={() => setView({ name: 'support', id: c.id })}
@@ -514,6 +515,11 @@ export default function App() {
           </>
         )}
       </div>
+      {care?.phase === 'swimming' && (
+        <button className="skip-btn" onClick={() => engineRef.current?.skipCare()}>
+          スキップ
+        </button>
+      )}
 
       {tab === 'diary' && (
         <Diary
