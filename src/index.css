@@ -530,6 +530,12 @@ button:disabled { cursor: default; }
 .card-list .is-lifted .creature-card { background: rgba(70, 150, 190, 0.92); border-color: rgba(230, 252, 255, 0.75); box-shadow: 0 10px 30px rgba(0, 20, 50, 0.45), 0 0 22px rgba(170, 240, 255, 0.4); transform: scale(1.02); }
 .card-list .is-lifted .creature-card--black { background: rgba(14, 44, 86, 0.95); }
 .is-sorting .creature-card { padding-right: 56px; }
+.card-list { overflow-anchor: none; }
+/* いきものの絵にふれると、右下の星が灯る。灯す前は、ふれられると分かる程度に薄く */
+.star-btn { position: absolute; top: 0; left: 0; bottom: 0; width: 66px; display: grid; place-items: center; touch-action: manipulation; }
+.star-btn svg { transform: translate(19px, 17px); fill: rgba(10, 50, 90, 0.25); color: rgba(225, 248, 255, 0.42); transition: fill 0.5s ease, color 0.5s ease, filter 0.5s ease; }
+.star-btn.is-on svg { fill: rgb(255, 238, 178); color: rgb(255, 238, 178); filter: drop-shadow(0 0 5px rgba(255, 232, 160, 0.75)); }
+.is-sorting .star-btn:not(.is-on) svg { opacity: 0; }
 .grip { position: absolute; top: 0; right: 0; bottom: 0; width: 56px; display: grid; place-items: center; color: var(--ink-soft); touch-action: none; cursor: grab; }
 .done-btn { min-width: 40px; height: 40px; padding: 0 6px; font-size: 14px; letter-spacing: 0.06em; white-space: nowrap; color: var(--ink); }
 .add-btn:disabled { opacity: 0.35; }

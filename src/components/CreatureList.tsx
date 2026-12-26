@@ -10,10 +10,11 @@ interface Props {
   onSelect: (c: Creature) => void;
   onAdd: (k: CreatureKind) => void;
   onReorder: (k: CreatureKind, ids: string[]) => void;
+  onToggleStar: (c: Creature) => void;
   onClose: () => void;
 }
 
-export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, onSelect, onAdd, onReorder, onClose }: Props) {
+export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, onSelect, onAdd, onReorder, onToggleStar, onClose }: Props) {
   const [sorting, setSorting] = useState(false);
   const switchTo = (k: CreatureKind) => {
     setSorting(false);
@@ -75,6 +76,7 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
           sorting={sorting}
           onStartSorting={() => setSorting(true)}
           onReorder={(ids) => onReorder(kind, ids)}
+          onToggleStar={onToggleStar}
           onSelect={onSelect}
         />
       </div>

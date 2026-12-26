@@ -48,6 +48,7 @@ export function downloadBackup(data: AppData) {
 type Check = (v: unknown) => boolean;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text: Check = (v) => typeof v === 'string';
+const flag: Check = (v) => typeof v === 'boolean';
 const date: Check = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
 const kind: Check = (v) => v === 'white' || v === 'black';
 const feeling: Check = (v) => typeof v === 'string' && Object.hasOwn(FEELING_LABELS, v);
@@ -62,7 +63,7 @@ const shape =
     isObject(v) && Object.entries(fields).every(([key, check]) => check(v[key]));
 
 const LISTS: Record<string, Check> = {
-  creatures: shape({ id: text, name: text, kind, content: optional(text), message: optional(text), createdAt: date, updatedAt: date }),
+  creatures: shape({ id: text, name: text, kind, content: optional(text), message: optional(text), starred: optional(flag), createdAt: date, updatedAt: date }),
   stateRecords: shape({ id: text, white: percent, recordedAt: date }),
   careRecords: shape({ id: text, blackId: text, blackName: text, whiteId: text, whiteName: text, feeling, createdAt: date }),
   helpRecords: shape({ id: text, whiteId: text, whiteName: text, feeling, createdAt: date }),
