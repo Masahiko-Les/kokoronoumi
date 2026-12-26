@@ -3,6 +3,7 @@ import { drawCreature } from './creatures';
 import { SWIMMERS } from './friends';
 import { Birth, BIRTH_HOLD } from './birth';
 import { Scenery } from './scenery';
+import { Roster } from './roster';
 import { School } from './school';
 import {
   boundaryY,
@@ -42,6 +43,8 @@ interface Sim {
   side: 1 | -1;
   alpha: number;
   removing: boolean;
+  /** 入れ替わりで、海の奥へゆっくり消えていくところ */
+  sinking: boolean;
   embrace: number;
   size: number; // 直近フレームの表示サイズ
 }
@@ -123,6 +126,9 @@ const smooth = (a: number, b: number, x: number) => {
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
 export const CARE_DURATION = 12.5;
+/** いきものが入れ替わる間隔と、1匹が離れてから次が現れるまでの間 */
+const ROTATE_SECONDS = 40;
+const ARRIVE_SECONDS = 6;
 
 export class OceanEngine {
   private canvas: HTMLCanvasElement;
@@ -137,6 +143,10 @@ export class OceanEngine {
   private rays: Ray[] = [];
   private scenery = new Scenery();
   private school = new School();
+  private roster = new Roster();
+  /** 次に1匹が海を離れる時刻と、代わりの1匹が現れる時刻 */
+  private rotateAt = ROTATE_SECONDS;
+  private arriveAt = Infinity;
   private mode: OceanMode = 'free';
   private white = 68;
   private bright = 0.68;
@@ -193,19 +203,59 @@ export class OceanEngine {
   }
 
   setCreatures(list: Creature[]) {
+    this.roster.setList(list);
+    this.gather();
+  }
+
+  /** いま海にいるべき顔ぶれに合わせて、いきものを出し入れする */
+  private gather(guest?: string, rising = false) {
+    const guests = new Set([guest, this.birth?.id, this.care?.blackId, this.care?.whiteId].filter((id) => id !== undefined));
+    const list = this.roster.members(this.present(), guests);
     const ids = new Set(list.map((c) => c.id));
-    for (const s of this.sims.values()) if (!ids.has(s.id)) s.removing = true;
-    const initial = this.sims.size === 0;
+    for (const s of this.sims.values()) {
+      if (ids.has(s.id) || s.removing) continue;
+      s.removing = true;
+      this.roster.left(s.id);
+    }
     for (const c of list) {
       const existing = this.sims.get(c.id);
       if (existing) {
         existing.kind = c.kind;
         existing.shape = c.shape;
         existing.removing = false;
+        existing.sinking = false;
         continue;
       }
-      this.sims.set(c.id, this.spawn(c, initial));
+      const s = this.spawn(c);
+      // 入れ替わりで来るものは、海の奥から近づいてくる
+      if (rising) s.z = 0;
+      this.sims.set(c.id, s);
     }
+  }
+
+  /** 海にいるいきもの。新しく来た順 */
+  private present() {
+    return [...this.sims.values()]
+      .filter((s) => !s.removing)
+      .sort((a, b) => b.order - a.order)
+      .map((s) => s.id);
+  }
+
+  /** 自由に泳いでいる間、ときどき1匹が海の奥へ消え、しばらくして別の1匹が現れる */
+  private rotate() {
+    if (this.mode !== 'free' || this.care || this.birth) return;
+    if (this.time > this.arriveAt) {
+      this.arriveAt = Infinity;
+      this.gather(undefined, true);
+    }
+    if (this.time < this.rotateAt) return;
+    this.rotateAt = this.time + ROTATE_SECONDS;
+    const s = this.sims.get(this.roster.nextToLeave(this.present()) ?? '');
+    if (!s) return;
+    s.removing = true;
+    s.sinking = true;
+    this.roster.left(s.id);
+    this.arriveAt = this.time + ARRIVE_SECONDS;
   }
 
   /** アジの数。release が true のとき、最後の1匹は画面の端から泳いでくる */
@@ -220,6 +270,7 @@ export class OceanEngine {
 
   /** 新しく迎えたいきものを、光の中から誕生させる。寄り添いに続くときは、上のほうで生まれる */
   startBirth(id: string, beforeCare = false) {
+    this.gather(id);
     const s = this.sims.get(id);
     if (!s) return;
     const x = this.W * (beforeCare ? 0.28 : 0.5);
@@ -247,6 +298,8 @@ export class OceanEngine {
       })),
     };
     this.mode = 'care';
+    // 海にいないときは、寄り添うために現れる
+    this.gather();
   }
 
   /** 寄り添いを最後まで待たずに終える。いきものの動きは途中で飛ばさず、そのまま続ける */
@@ -334,7 +387,7 @@ export class OceanEngine {
     };
   }
 
-  private spawn(c: Creature, initial: boolean): Sim {
+  private spawn(c: Creature): Sim {
     const b = this.freeBounds();
     const z = rand(0, 1);
     const s: Sim = {
@@ -343,7 +396,7 @@ export class OceanEngine {
       shape: c.shape,
       order: this.orderSeq++,
       x: rand(b.x0, b.x1),
-      y: initial ? rand(b.y0, b.y1) : rand(b.y0, b.y1),
+      y: rand(b.y0, b.y1),
       vx: rand(-6, 6),
       vy: rand(-4, 4),
       z,
@@ -364,6 +417,7 @@ export class OceanEngine {
       side: 1,
       alpha: 0,
       removing: false,
+      sinking: false,
       embrace: 0,
       size: 60,
     };
@@ -476,6 +530,7 @@ export class OceanEngine {
   }
 
   private update(dt: number) {
+    this.rotate();
     this.scenery.update(dt, this.W, this.H, this.mode === 'free');
     this.school.update(dt, this.mode === 'free');
     const t = this.time;
@@ -542,7 +597,8 @@ export class OceanEngine {
         s.zTarget = rand(0, 1);
         s.zRetargetAt = t + rand(14, 32);
       }
-      if (this.mode === 'free') s.z += clamp(s.zTarget - s.z, -1, 1) * dt * 0.05;
+      if (s.sinking) s.z += (0 - s.z) * Math.min(1, dt * 0.4);
+      else if (this.mode === 'free') s.z += clamp(s.zTarget - s.z, -1, 1) * dt * 0.05;
 
       let ax = 0;
       let ay = 0;
@@ -662,7 +718,7 @@ export class OceanEngine {
       // 出現・消滅のフェード
       const targetAlpha = s.removing ? 0 : 1;
       if (birth?.id === s.id && birth.holding) s.alpha = birth.alpha;
-      else s.alpha += (targetAlpha - s.alpha) * Math.min(1, dt * (s.removing ? 1.8 : 0.9));
+      else s.alpha += (targetAlpha - s.alpha) * Math.min(1, dt * (s.sinking && this.mode === 'free' ? 0.5 : s.removing ? 1.8 : 0.9));
       if (s.removing && s.alpha < 0.02) this.sims.delete(s.id);
     }
 
