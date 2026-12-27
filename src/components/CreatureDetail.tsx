@@ -66,6 +66,13 @@ export function CreatureDetail({
 }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  // 「以前、少し楽になったとき」から選んだら、その場で近づけられるようにする。
+  // あとで下の一覧から選び直しても、画面がずれないよう、ボタンは出したままにする
+  const [reliefTapped, setReliefTapped] = useState(false);
+  const bringPicked = () => {
+    const w = whites.find((x) => x.id === picked);
+    if (w) onChooseWhite(w);
+  };
   const done = helps.filter((h) => h.feeling !== 'later');
   const better = helps.filter((h) => h.feeling === 'better').length;
   const isBlack = creature.kind === 'black';
@@ -130,20 +137,46 @@ export function CreatureDetail({
               <ul>
                 {reliefs.map((r) => {
                   const w = whites.find((x) => x.id === r.whiteId);
+                  const text = (
+                    <span className="reliefs-text">
+                      <span className="reliefs-name">{w ? shortName(w.name) : r.name}</span>
+                      <span className="reliefs-meta">
+                        {r.count > 1 ? `${r.count}回・最近は ` : ''}
+                        {formatDate(r.lastAt)}
+                      </span>
+                    </span>
+                  );
                   return (
                     <li key={r.whiteId}>
-                      {w && <CreatureIcon kind="white" shape={w.shape} size={40} seed={w.id} />}
-                      <div>
-                        <p className="reliefs-name">{w ? shortName(w.name) : r.name}</p>
-                        <p className="reliefs-meta">
-                          {r.count > 1 ? `${r.count}回・最近は ` : ''}
-                          {formatDate(r.lastAt)}
-                        </p>
-                      </div>
+                      {w ? (
+                        <button
+                          className={`white-option ${picked === w.id ? 'is-picked' : ''}`}
+                          aria-pressed={picked === w.id}
+                          onClick={() => {
+                            setPicked(w.id);
+                            setReliefTapped(true);
+                          }}
+                        >
+                          <CreatureIcon kind="white" shape={w.shape} size={40} seed={w.id} />
+                          {text}
+                        </button>
+                      ) : (
+                        // もう手放したいきものは、記録だけを見せる
+                        <div className="reliefs-gone">{text}</div>
+                      )}
                     </li>
                   );
                 })}
               </ul>
+              {reliefTapped && (
+                <button
+                  className="primary-btn reliefs-bring"
+                  disabled={!reliefs.some((r) => r.whiteId === picked)}
+                  onClick={bringPicked}
+                >
+                  この白のいきものを近づける
+                </button>
+              )}
             </section>
           )}
           {creature.content && <p className="detail-content">{creature.content}</p>}
@@ -224,10 +257,7 @@ export function CreatureDetail({
               <button
                 className="primary-btn"
                 disabled={!picked}
-                onClick={() => {
-                  const w = whites.find((x) => x.id === picked);
-                  if (w) onChooseWhite(w);
-                }}
+                onClick={bringPicked}
               >
                 この白のいきものを近づける
               </button>
