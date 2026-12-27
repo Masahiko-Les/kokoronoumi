@@ -30,7 +30,7 @@ export function FarSea({ sea, here, size, insets, owned, joined, onWelcome }: Pr
       <div className={`far-sea ${here ? 'is-here' : ''}`} aria-hidden={!here}>
         <div className="far-sea__head" aria-live="polite">
           <h2>{sea.name}</h2>
-          <p>{last ? `「${last.name}」が、ついてきます` : '気になるいきものに、ふれてみてください'}</p>
+          <p>{last ? (last.words ? 'ことばが、ついてきます' : `「${last.name}」が、ついてきます`) : '気になるいきものに、ふれてみてください'}</p>
         </div>
         {sea.residents.map((r, i) =>
           joined.includes(r.id) ? null : (
@@ -53,9 +53,10 @@ export function FarSea({ sea, here, size, insets, owned, joined, onWelcome }: Pr
       <Sheet open={open && here} onClose={() => setOpen(false)} label="遠くの海のいきもの" variant="dialog" solid>
         {looking && (
           <div className="past-win">
-            <CreatureIcon kind="white" shape={looking.shape} size={84} seed={looking.id} />
+            <CreatureIcon kind="white" shape={looking.shape} size={looking.words ? 68 : 84} seed={looking.id} />
             <h2 className="far-sea__name">{looking.name}</h2>
-            <p className="far-sea__hint">{looking.hint}</p>
+            {looking.words && <p className="far-sea__words">{looking.words}</p>}
+            {looking.hint && <p className={looking.words ? 'far-sea__source' : 'far-sea__hint'}>{looking.hint}</p>}
             {mine ? (
               <p className="far-sea__mine">もう、あなたの海にいます</p>
             ) : (

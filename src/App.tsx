@@ -348,7 +348,7 @@ export default function App() {
     const now = new Date().toISOString();
     const id = newId('w');
     engineRef.current?.welcome(r.id, id);
-    const created: Creature = { id, name: r.name, kind: 'white', shape: r.shape, content: r.hint, origin: r.id, createdAt: now, updatedAt: now };
+    const created: Creature = { id, name: r.words ?? r.name, kind: 'white', shape: r.shape, content: r.hint, origin: r.id, createdAt: now, updatedAt: now };
     setData((d) => ({ ...d, creatures: [...d.creatures, created] }));
     setTrip((t) => t && { ...t, joined: [...t.joined, r.id] });
   };
