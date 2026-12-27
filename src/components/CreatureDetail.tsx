@@ -66,6 +66,7 @@ export function CreatureDetail({
 }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const done = helps.filter((h) => h.feeling !== 'later');
   const better = helps.filter((h) => h.feeling === 'better').length;
   const isBlack = creature.kind === 'black';
   const reliefs = isBlack ? summarizeReliefs(cares).slice(0, SHOWN_RELIEFS) : [];
@@ -152,21 +153,22 @@ export function CreatureDetail({
         {!isBlack && (
           <section className="help-section">
             <p className="help-guide">
-              <span className="nowrap">やってみたり、</span>
+              <span className="nowrap">やってみるか、</span>
               <wbr />
-              <span className="nowrap">心に思い浮かべたりしたら、</span>
-              <wbr />
-              <span className="nowrap">押してください。</span>
+              <span className="nowrap">思い浮かべてみてください。</span>
               <br />
-              あとからでも大丈夫です。
+              <span className="nowrap">気持ちの変化は、</span>
+              <wbr />
+              <span className="nowrap">あとからでも答えられます。</span>
             </p>
             <button className="primary-btn" onClick={onHelped}>
-              このいきものの力を借りた
+              このいきものの力を借りる
             </button>
-            {helps.length > 0 && (
+            {/* これからやってみるものは、まだ回数に入れない */}
+            {done.length > 0 && (
               <>
                 <p className="help-note">
-                  <span className="nowrap">これまでに{helps.length}回、力を借りました。</span>
+                  <span className="nowrap">これまでに{done.length}回、力を借りました。</span>
                   {better > 0 && (
                     <>
                       <wbr />
@@ -175,7 +177,7 @@ export function CreatureDetail({
                   )}
                 </p>
                 <ul className="help-list">
-                  {helps
+                  {done
                     .slice(-SHOWN_HELPS)
                     .reverse()
                     .map((h) => (
