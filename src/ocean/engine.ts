@@ -4,6 +4,7 @@ import { SWIMMERS } from './friends';
 import { Birth, BIRTH_HOLD } from './birth';
 import { Scenery } from './scenery';
 import { Roster } from './roster';
+import { Daylight, floatY } from './daylight';
 import { School } from './school';
 import { Voyage, type VoyagePhase } from './voyage';
 import {
@@ -157,6 +158,7 @@ export class OceanEngine {
   private care: CareState | null = null;
   private birth: Birth | null = null;
   private voyage: Voyage | null = null;
+  private daylight = new Daylight();
   private time = 0;
   private last = 0;
   private raf = 0;
@@ -555,7 +557,7 @@ export class OceanEngine {
     const voyage = this.voyage;
     if (voyage) {
       voyage.update(dt);
-      this.scenery.accompany(dt, this.W, voyage.amount, voyage.leaving);
+      this.scenery.accompany(dt, this.W, voyage.amount, voyage.leaving, voyage.pitch);
     } else {
       this.scenery.update(dt, this.W, this.H, this.mode === 'free');
     }
@@ -787,6 +789,12 @@ export class OceanEngine {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
 
+    // 水面をすっかり抜けている間は、隠れて見えない海の中を描かない
+    if (this.voyage && this.voyage.surface >= 1) {
+      this.drawDaylight(this.voyage);
+      return;
+    }
+
     // 背景グラデーション
     const bg = ctx.createLinearGradient(0, 0, 0, H);
     for (let i = 0; i < BRIGHT.length; i++) {
@@ -898,10 +906,13 @@ export class OceanEngine {
     this.drawSurface();
     ctx.globalAlpha = 1;
 
+    if (voyage && voyage.surface > 0) this.drawDaylight(voyage);
+
     // 境界線
     if (this.lineAmt > 0.01) this.drawBoundary();
 
-    // 周辺減光
+    // 周辺減光。水面を抜けるにつれて薄れる
+    ctx.globalAlpha = 1 - (voyage?.surface ?? 0);
     {
       const g = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.8);
       g.addColorStop(0, 'rgba(0,10,30,0)');
@@ -909,6 +920,17 @@ export class OceanEngine {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
+  }
+
+  /** クジラと上がった海の上 */
+  private drawDaylight(voyage: Voyage) {
+    const { ctx, W, H } = this;
+    const spouts: { age: number; x: number; y: number }[] = [];
+    const whale = () => {
+      const hole = this.scenery.drawAfloat(ctx, W, floatY(H), smooth(0.7, 1, voyage.surface));
+      if (hole) for (const age of voyage.breaths) spouts.push({ age, ...hole });
+    };
+    this.daylight.draw(ctx, W, H, this.time, voyage.surface, whale, spouts);
   }
 
   /** 視点が引くにつれて、いきものが小さな光に変わる */

@@ -26,6 +26,8 @@ export class Scenery {
   /** クジラをいったん小さく描いておく場所。ぼかして重ねるために使う */
   /** クジラについていくときの、視点の引き具合 0..1 */
   private apart = 0;
+  /** 頭の上げ下げ */
+  private pitch = 0;
   private mist: HTMLCanvasElement | null = null;
 
   /** calm が false の間(割合を選んでいるときなど)は、姿を消して新しくも現れない */
@@ -57,9 +59,10 @@ export class Scenery {
   }
 
   /** ついていく間、クジラは画面の中ほどへ寄り、帰り道ではまた自分の道を泳いでいく */
-  accompany(dt: number, W: number, amount: number, leaving: boolean) {
+  accompany(dt: number, W: number, amount: number, leaving: boolean, pitch: number) {
     this.time += dt;
     this.apart = amount;
+    this.pitch = pitch;
     const v = this.visitor;
     if (!v) return;
     if (leaving) {
@@ -94,15 +97,61 @@ export class Scenery {
     // 視点が引くと、全身が見えてくる
     const k = 1 + (Math.min(1, (W * 0.8) / v.length) - 1) * this.apart;
     ctx.scale(v.dir * k, k);
+    ctx.rotate(-this.pitch);
     this.drawMistyWhale(ctx, v);
     ctx.restore();
+  }
+
+  /** 水面に浮かんで息をするクジラ。rise は浮かび上がった度合い。潮を吹く場所を返す */
+  drawAfloat(ctx: CanvasRenderingContext2D, W: number, y: number, rise: number) {
+    const v = this.visitor;
+    if (!v) return null;
+    const k = Math.min(1, (W * 0.86) / v.length);
+    const L = v.length * k;
+    const bob = Math.sin(this.time * 0.55) * L * 0.008;
+    const cy = y + L * (0.12 * (1 - rise) - 0.02) + bob;
+    ctx.save();
+    // 水の中に沈んでいるところは描かない
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(W, 0);
+    for (let x = W; x >= -8; x -= 8) ctx.lineTo(x, y + Math.sin(x * 0.05 + this.time * 0.8) * 1.6);
+    ctx.closePath();
+    ctx.clip();
+    ctx.translate(W / 2, cy);
+    ctx.scale(v.dir * k, k);
+    ctx.rotate(-0.09);
+    this.drawMistyWhale(ctx, v, true);
+    ctx.restore();
+    // 水ぎわは、海の色にとけていく
+    const melt = ctx.createLinearGradient(0, y - L * 0.025, 0, y + 6);
+    melt.addColorStop(0, 'rgba(74,112,178,0)');
+    melt.addColorStop(0.8, `rgba(74,112,178,${0.6 * rise})`);
+    melt.addColorStop(1, 'rgba(74,112,178,0)');
+    ctx.fillStyle = melt;
+    ctx.fillRect(W / 2 - L * 0.52, y - L * 0.025, L * 1.04, L * 0.025 + 6);
+    // 体のまわりの、水のきらめき
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = `rgba(255,248,224,${0.6 * rise})`;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const x = W / 2 + ((i - 4) / 4) * L * 0.44 + Math.sin(this.time * 0.6 + i * 2) * 3;
+      const yy = y + 3 + (i % 3) * 4 + Math.sin(this.time * 0.8 + i) * 1.2;
+      ctx.moveTo(x - 9, yy);
+      ctx.quadraticCurveTo(x, yy - 2.5, x + 9, yy);
+    }
+    ctx.stroke();
+    ctx.restore();
+    return { x: W / 2 + v.dir * L * 0.29, y: cy - L * 0.092 };
   }
 
   /**
    * 遠くの水に霞むように、輪郭をぼかして描く。
    * Safari では ctx.filter が使えないので、小さく描いたものを少しずつずらして重ねる。
    */
-  private drawMistyWhale(ctx: CanvasRenderingContext2D, v: Visitor) {
+  private drawMistyWhale(ctx: CanvasRenderingContext2D, v: Visitor, sunlit = false) {
     const L = v.length;
     const w = L * 1.2;
     const h = L * 0.5;
@@ -137,6 +186,21 @@ export class Scenery {
     m.fillStyle = down;
     m.fillRect(-w / 2, -h / 2, w, h);
 
+    const copies = 12;
+    // 陽の下では、水に透けずにはっきり見える
+    if (sunlit) {
+      m.globalCompositeOperation = 'source-atop';
+      const light = m.createLinearGradient(0, -L * 0.09, 0, L * 0.09);
+      light.addColorStop(0, 'rgb(255,252,238)');
+      light.addColorStop(0.45, 'rgba(232,238,246,0.92)');
+      light.addColorStop(1, 'rgba(136,164,208,0.9)');
+      m.globalAlpha = 0.62;
+      m.fillStyle = light;
+      m.fillRect(-w / 2, -h / 2, w, h);
+      this.stack(ctx, mist, w, h, L * 0.006, copies, 0.24);
+      return;
+    }
+
     // 体を包む、ほのかな光
     const pulse = 0.85 + 0.15 * Math.sin(this.time * 0.4 + v.phase);
     ctx.save();
@@ -151,11 +215,15 @@ export class Scenery {
 
     // 光として重ねると、灰色に濁らず、水の青に白く透ける
     ctx.globalCompositeOperation = 'lighter';
-    const copies = 12;
-    ctx.globalAlpha = 0.036 * this.shown * (1 + 0.35 * this.apart);
+    this.stack(ctx, mist, w, h, L * 0.011, copies, 0.036 * this.shown * (1 + 0.35 * this.apart));
+  }
+
+  /** 少しずつずらして重ね、輪郭をやわらかくする */
+  private stack(ctx: CanvasRenderingContext2D, mist: HTMLCanvasElement, w: number, h: number, blur: number, copies: number, alpha: number) {
+    ctx.globalAlpha = alpha;
     for (let i = 0; i < copies; i++) {
       const a = i * 2.4;
-      const r = L * 0.011 * Math.sqrt((i + 0.5) / copies);
+      const r = blur * Math.sqrt((i + 0.5) / copies);
       ctx.drawImage(mist, -w / 2 + Math.cos(a) * r, -h / 2 + Math.sin(a) * r, w, h);
     }
   }
