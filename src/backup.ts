@@ -63,7 +63,7 @@ const shape =
     isObject(v) && Object.entries(fields).every(([key, check]) => check(v[key]));
 
 const LISTS: Record<string, Check> = {
-  creatures: shape({ id: text, name: text, kind, content: optional(text), message: optional(text), starred: optional(flag), createdAt: date, updatedAt: date }),
+  creatures: shape({ id: text, name: text, kind, content: optional(text), message: optional(text), starred: optional(flag), origin: optional(text), createdAt: date, updatedAt: date }),
   stateRecords: shape({ id: text, white: percent, recordedAt: date }),
   careRecords: shape({ id: text, blackId: text, blackName: text, whiteId: text, whiteName: text, feeling, createdAt: date }),
   helpRecords: shape({ id: text, whiteId: text, whiteName: text, feeling, createdAt: date }),

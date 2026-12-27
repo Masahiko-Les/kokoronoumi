@@ -7,7 +7,7 @@ import {
   paletteFor,
   type CreatureDrawParams,
 } from './clione';
-import { drawPenguin, drawSeahorse, drawSeal, drawTurtle } from './friends';
+import { drawPenguin, drawSeahorse, drawSeal, drawTurtle as drawTurtleBody } from './friends';
 import { outlineAll, paintBody, ribbonPath, TAU, type Ctx, type Pt } from './paint';
 
 /**
@@ -253,9 +253,17 @@ const DRAWERS: Record<Exclude<CreatureShape, 'clione'>, (ctx: Ctx, p: CreatureDr
   starfish: drawStarfish,
   seal: drawSeal,
   penguin: drawPenguin,
-  turtle: drawTurtle,
   seahorse: drawSeahorse,
 };
+
+/** 遠くの海へ連れていってくれる亀。登録できるいきものとは別に描く */
+export function drawTurtle(ctx: Ctx, p: CreatureDrawParams) {
+  ctx.save();
+  enterCreatureSpace(ctx, p);
+  drawHalo(ctx, p, paletteFor(p.kind));
+  drawTurtleBody(ctx, p);
+  ctx.restore();
+}
 
 export function drawCreature(ctx: Ctx, shape: CreatureShape, p: CreatureDrawParams) {
   if (shape === 'clione') {

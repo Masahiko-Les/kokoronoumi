@@ -8,7 +8,6 @@ export type CreatureShape =
   | 'starfish'
   | 'seal'
   | 'penguin'
-  | 'turtle'
   | 'seahorse';
 
 export const SHAPE_LIST: CreatureShape[] = [
@@ -18,7 +17,6 @@ export const SHAPE_LIST: CreatureShape[] = [
   'starfish',
   'seal',
   'penguin',
-  'turtle',
   'seahorse',
 ];
 
@@ -29,7 +27,6 @@ export const SHAPE_LABELS: Record<CreatureShape, string> = {
   starfish: 'ヒトデ',
   seal: 'アザラシ',
   penguin: 'ペンギン',
-  turtle: 'ウミガメ',
   // 狭い枠では「タツノ/オトシゴ」で折り返せるよう、間に幅のない空白を入れる
   seahorse: 'タツノ\u200bオトシゴ',
 };
@@ -46,6 +43,8 @@ export interface Creature {
   message?: string;
   /** 大事なもの。一覧でいつも上に並ぶ */
   starred?: boolean;
+  /** 遠くの海から迎えたとき、そこでの印 */
+  origin?: string;
   createdAt: string;
   updatedAt: string;
 }

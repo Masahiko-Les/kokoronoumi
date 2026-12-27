@@ -64,7 +64,7 @@ button:disabled { cursor: default; }
   touch-action: none;
   cursor: pointer;
 }
-.mode-care .stage, .mode-voyage .stage { cursor: default; }
+.mode-care .stage, .mode-voyage .stage, .mode-trip .stage { cursor: default; }
 .ocean-canvas { display: block; width: 100%; height: 100%; }
 
 /* ---- 初回の案内 ---- */
@@ -405,6 +405,18 @@ button:disabled { cursor: default; }
   z-index: 4;
   animation: skip-in 1.8s ease 0.4s backwards;
 }
+
+/* 亀と行く、遠くの海 */
+.far-sea { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 1s ease, visibility 0s 1s; z-index: 3; }
+.far-sea.is-here { opacity: 1; visibility: visible; transition: opacity 1.8s ease; }
+.far-sea__head { position: absolute; top: calc(var(--safe-top) + 24px); left: 16px; right: 16px; text-align: center; text-shadow: 0 1px 8px rgba(12, 34, 84, 0.55); }
+.far-sea__head h2 { margin: 0; font-family: var(--serif); font-weight: 300; font-size: 21px; letter-spacing: 0.2em; text-indent: 0.2em; }
+.far-sea__head p { margin: 8px 0 0; font-size: 13px; letter-spacing: 0.06em; }
+.far-sea__one { position: absolute; width: 132px; transform: translateX(-50%); padding-bottom: 2px; font-size: 13px; letter-spacing: 0.04em; line-height: 1.4; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 1px 6px rgba(10, 28, 76, 0.8); }
+.far-sea.is-here .far-sea__one { pointer-events: auto; }
+.far-sea__name { margin: 10px 0 0; font-family: var(--serif); font-weight: 300; font-size: 20px; letter-spacing: 0.1em; }
+.far-sea__hint { margin: 12px 0 22px; font-size: 14px; line-height: 1.9; text-wrap: balance; word-break: auto-phrase; color: var(--ink); }
+.far-sea__mine { margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
 
 @keyframes skip-in { from { opacity: 0; } }
 

@@ -34,7 +34,7 @@ function finPath(ctx: Ctx, side: number, x: number, y: number, angle: number, le
 }
 
 /** 頭を前にして泳ぎ、進む方向へ向きを変える生物 */
-export const SWIMMERS: ReadonlySet<CreatureShape> = new Set<CreatureShape>(['penguin', 'seal', 'turtle']);
+export const SWIMMERS: ReadonlySet<CreatureShape> = new Set<CreatureShape>(['penguin', 'seal']);
 
 type P3 = [number, number, number];
 

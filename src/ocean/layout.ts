@@ -35,3 +35,18 @@ export function whiteFromY(H: number, ins: Insets, y: number) {
   const v = ((y - r.top) / (r.bottom - r.top)) * 100;
   return Math.round(Math.min(100, Math.max(0, v)));
 }
+
+/** 遠くの海で、いきものたちがいる場所と大きさ。最後の1つでは亀が待つ */
+export function farSpots(W: number, H: number, ins: Insets) {
+  const top = ins.top + 112;
+  const bottom = H - ins.bottom - 84;
+  const row = (bottom - top) / 3.3;
+  const size = Math.min(104, row * 0.62, W * 0.24);
+  const mid = W / 2;
+  const half = Math.min(W * 0.25, 170);
+  const spots = Array.from({ length: 6 }, (_, i) => ({
+    x: mid + (i % 2 ? half : -half),
+    y: top + row * (Math.floor(i / 2) + (i % 2 ? 0.7 : 0.4)),
+  }));
+  return { spots, size };
+}

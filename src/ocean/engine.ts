@@ -7,8 +7,11 @@ import { Roster } from './roster';
 import { Daylight, floatY, whaleLine } from './daylight';
 import { School } from './school';
 import { Voyage, type VoyagePhase } from './voyage';
+import { Trip, Turtle, type TripPhase } from './guide';
+import type { Resident } from '../data/seas';
 import {
   boundaryY,
+  farSpots,
   LABEL_GAP,
   LABEL_H,
   LABEL_HALF_W,
@@ -16,7 +19,7 @@ import {
   type Insets,
 } from './layout';
 
-export type OceanMode = 'free' | 'state' | 'care' | 'voyage';
+export type OceanMode = 'free' | 'state' | 'care' | 'voyage' | 'trip';
 
 interface Sim {
   id: string;
@@ -127,6 +130,9 @@ const smooth = (a: number, b: number, x: number) => {
 };
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
+/** 0 から size の間に収まるよう、端から反対の端へ回す */
+const wrap = (v: number, size: number) => ((v % size) + size) % size;
+
 export const CARE_DURATION = 12.5;
 /** いきものが入れ替わる間隔と、1匹が離れてから次が現れるまでの間 */
 const ROTATE_SECONDS = 40;
@@ -159,6 +165,11 @@ export class OceanEngine {
   private birth: Birth | null = null;
   private voyage: Voyage | null = null;
   private daylight = new Daylight();
+  private turtle = new Turtle();
+  private turtleOn = false;
+  private trip: Trip | null = null;
+  /** 旅で横へ進んだ分だけ、光の粒や泡を流す量 */
+  private pan = 0;
   private time = 0;
   private last = 0;
   private raf = 0;
@@ -195,6 +206,7 @@ export class OceanEngine {
     if (this.mode === mode) return;
     if (this.mode === 'care' && mode !== 'care') this.care = null;
     if (mode !== 'voyage') this.voyage = null;
+    if (mode !== 'trip') this.endTrip();
     this.mode = mode;
     if (mode === 'state') this.birth?.release();
     if (mode === 'free') {
@@ -214,7 +226,7 @@ export class OceanEngine {
 
   /** いま海にいるべき顔ぶれに合わせて、いきものを出し入れする */
   private gather(guest?: string, rising = false) {
-    const guests = new Set([guest, this.birth?.id, this.care?.blackId, this.care?.whiteId].filter((id) => id !== undefined));
+    const guests = new Set([guest, ...(this.trip?.companions ?? []).map((c) => c.id), this.birth?.id, this.care?.blackId, this.care?.whiteId].filter((id) => id !== undefined));
     const list = this.roster.members(this.present(), guests);
     const ids = new Set(list.map((c) => c.id));
     for (const s of this.sims.values()) {
@@ -289,6 +301,43 @@ export class OceanEngine {
 
   leaveVoyage() {
     this.voyage?.leave();
+  }
+
+  /** 亀がいるかどうか。初めの案内の間は隠しておく */
+  setTurtle(on: boolean) {
+    this.turtleOn = on;
+  }
+
+  /** 亀にふれていたら、遠くの海へ向かう */
+  startTrip(at: { x: number; y: number }, residents: Resident[], onPhase: (p: TripPhase) => void): boolean {
+    if (this.mode !== 'free' || !this.turtleOn || this.birth || !this.turtle.isNear(at.x, at.y)) return false;
+    this.trip = new Trip(this.turtle.side, residents, onPhase);
+    this.mode = 'trip';
+    return true;
+  }
+
+  leaveTrip() {
+    this.trip?.leave();
+  }
+
+  /** 遠くの海のいきものを迎える。亀と一緒に帰り、creatureId のいきものとして泳ぎ始める */
+  welcome(residentId: string, creatureId: string) {
+    this.trip?.welcome(residentId, creatureId);
+  }
+
+  /** 一緒に帰ってきたいきものを、今いる場所から泳がせる */
+  private endTrip() {
+    const trip = this.trip;
+    if (!trip) return;
+    this.trip = null;
+    for (const c of trip.companions) {
+      const s = this.sims.get(c.id);
+      if (s) Object.assign(s, { x: c.x, y: c.y, vx: 0, vy: 0, angle: 0, alpha: 1, z: 0.8, zTarget: 0.8, size: this.farSize() });
+    }
+  }
+
+  private farSize() {
+    return farSpots(this.W, this.H, this.insets).size;
   }
 
   /** 新しく迎えたいきものを、光の中から誕生させる。寄り添いに続くときは、上のほうで生まれる */
@@ -561,7 +610,16 @@ export class OceanEngine {
     } else {
       this.scenery.update(dt, this.W, this.H, this.mode === 'free');
     }
-    this.school.update(dt, this.mode === 'free');
+    this.school.update(dt, this.mode === 'free' || this.mode === 'trip');
+    const trip = this.trip;
+    const turtleShown = this.turtleOn && (this.mode === 'free' || !!trip) && !this.birth?.holding;
+    if (trip) {
+      this.turtle.side = trip.side;
+      const before = trip.cam;
+      trip.update(dt, this.W, this.H, this.insets, this.turtle);
+      this.pan += -trip.dir * (trip.cam - before) * this.W;
+    }
+    this.turtle.update(dt, this.W, this.H, this.insets, turtleShown, trip ? trip.goal(this.W, this.H, this.insets) : null, trip?.cruising ?? 0);
     const t = this.time;
     const W = this.W;
     const H = this.H;
@@ -763,7 +821,7 @@ export class OceanEngine {
         const a = sims[i];
         const c = sims[j];
         if (care && (a.id === care.whiteId || c.id === care.whiteId)) continue;
-        if ((this.mode === 'free' || this.mode === 'voyage') && Math.abs(a.z - c.z) > 0.35) continue;
+        if ((this.mode === 'free' || this.mode === 'voyage' || this.mode === 'trip') && Math.abs(a.z - c.z) > 0.35) continue;
         const dx = c.x - a.x;
         const dy = c.y - a.y;
         const d = Math.hypot(dx, dy) || 0.01;
@@ -814,7 +872,9 @@ export class OceanEngine {
     ctx.fillRect(0, 0, W, H);
 
     const voyage = this.voyage;
+    const trip = this.trip;
     voyage?.drawDeep(ctx, W, H);
+    trip?.drawFarSea(ctx, W, H);
     /** いつもの海の景色の濃さ。クジラについていくと薄れる */
     const near = 1 - (voyage?.amount ?? 0);
 
@@ -858,8 +918,12 @@ export class OceanEngine {
 
     // 奥を通り過ぎるクジラと、できたことの数だけいるアジの群れ
     voyage?.drawSeas(ctx, W, H);
+    const shift = trip?.homeShift(W) ?? 0;
+    ctx.save();
+    ctx.translate(shift, 0);
     this.scenery.draw(ctx, W, H, voyage ? whaleLine(H, voyage.surface) : undefined);
     this.school.draw(ctx, W, H);
+    ctx.restore();
 
     // 奥の光の粒
     this.drawMotes(false);
@@ -873,7 +937,10 @@ export class OceanEngine {
     // 生物（奥から順に）
     const sims = [...this.sims.values()].sort((a, b) => a.z - b.z);
     const care = this.care;
+    const together = new Set(trip?.companions.map((c) => c.id));
     for (const s of sims) {
+      // 一緒に帰る途中のものは、亀のそばに描く
+      if (together.has(s.id) || Math.abs(shift) > W + s.size) continue;
       if (voyage) {
         this.drawFromAfar(voyage, s);
         continue;
@@ -885,7 +952,7 @@ export class OceanEngine {
       const born = this.birth?.id === s.id ? this.birth : null;
       born?.draw(ctx, s.x, s.y, s.size);
       drawCreature(ctx, s.shape, {
-        x: s.x,
+        x: s.x + shift,
         y: s.y,
         size: s.size * (born?.scale ?? 1),
         angle: s.angle,
@@ -899,6 +966,9 @@ export class OceanEngine {
         face: s.face,
       });
     }
+
+    trip?.draw(ctx, W, this.farSize());
+    this.turtle.draw(ctx, this.baseSize() * 1.12);
 
     if (this.care) this.drawCareFront();
 
@@ -975,7 +1045,7 @@ export class OceanEngine {
       const depthFade = 1 - m.y * 0.45;
       const a = (0.12 + 0.45 * m.z) * tw * depthFade;
       const r = 0.5 + m.z * 1.5;
-      const x = m.x * W;
+      const x = wrap(m.x * W + this.pan * (0.3 + 0.7 * m.z), W);
       const y = m.y * H;
       if (m.z > 0.82) {
         const g = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
@@ -996,7 +1066,7 @@ export class OceanEngine {
     const { ctx } = this;
     const t = this.time;
     for (const b of this.bubbles) {
-      const x = b.x + Math.sin(t * 1.4 + b.phase) * b.wob;
+      const x = wrap(b.x + Math.sin(t * 1.4 + b.phase) * b.wob + this.pan, this.W + 24);
       const y = b.y;
       ctx.beginPath();
       ctx.arc(x, y, b.r, 0, Math.PI * 2);
