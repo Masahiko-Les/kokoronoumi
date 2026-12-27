@@ -24,7 +24,7 @@ interface Props {
   onHelped: () => void;
 }
 
-/** 詳細に並べる記録の数。それより前のものは日記で見られる */
+/** 詳細に並べる記録の数。それより前のものは「記録」で見られる */
 const SHOWN_HELPS = 5;
 /** 「以前、少し楽になったとき」に並べる白のいきものの数 */
 const SHOWN_RELIEFS = 3;
@@ -220,7 +220,7 @@ export function CreatureDetail({
                       </li>
                     ))}
                 </ul>
-                <p className="help-note help-note--foot">記録は日記にも並びます。</p>
+                <p className="help-note help-note--foot">日記の「記録」にも並びます。</p>
               </>
             )}
           </section>

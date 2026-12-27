@@ -49,91 +49,121 @@ const newestFirst = (a: Entry, b: Entry) => (a.at < b.at ? 1 : a.at > b.at ? -1 
 const PAGE = 50;
 const MAX_LENGTH = 5000;
 
-/** 書いたこと・心の状態・寄り添いを、新しい順に並べたタイムライン */
+type Page = 'diary' | 'records';
+
+const PAGES: { id: Page; label: string }[] = [
+  { id: 'diary', label: '日記' },
+  { id: 'records', label: '記録' },
+];
+
+/** 「日記」は思ったことを書く場所。「記録」は、割合・いきもの・できたことの振り返り */
 export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, onAnswer }: Props) {
+  const [page, setPage] = useState<Page>('diary');
   const [picking, setPicking] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const { diary, wins, stateRecords, careRecords, helpRecords } = data;
 
-  const entries = useMemo<Entry[]>(
+  const posts = useMemo<Entry[]>(
+    () => diary.map((post): Entry => ({ type: 'post', id: post.id, at: post.createdAt, post })).sort(newestFirst),
+    [diary],
+  );
+  const records = useMemo<Entry[]>(
     () =>
       [
-        ...diary.map((post): Entry => ({ type: 'post', id: post.id, at: post.createdAt, post })),
         ...wins.map((win): Entry => ({ type: 'win', id: win.id, at: win.createdAt, win })),
         ...stateRecords.map((state): Entry => ({ type: 'state', id: state.id, at: state.recordedAt, state })),
         ...careRecords.map((care): Entry => ({ type: 'care', id: care.id, at: care.createdAt, care })),
         ...helpRecords.map((help): Entry => ({ type: 'help', id: help.id, at: help.createdAt, help })),
       ].sort(newestFirst),
-    [diary, wins, stateRecords, careRecords, helpRecords],
+    [wins, stateRecords, careRecords, helpRecords],
   );
 
   return (
-    <main className="screen">
-      <div className="screen-scroll">
-        <h1 className="screen-title">日記</h1>
-
-        <EaseChart records={stateRecords} onOpen={() => setExpanded(true)} />
-        <RecentRelief data={data} />
-
-        <form
-          className="composer"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!draft.text.trim()) return;
-            setPicking(false);
-            onPost();
-          }}
-        >
-          <textarea
-            className="input input--area"
-            rows={3}
-            maxLength={MAX_LENGTH}
-            value={draft.text}
-            onChange={(e) => onDraftChange({ ...draft, text: e.target.value })}
-            placeholder="今、思っていることを書いてみる"
-            aria-label="日記の本文"
-          />
-          {picking && (
-            <SubjectPicker
-              creatures={data.creatures}
-              selected={draft.about?.id ?? null}
-              onPick={(about) => {
-                onDraftChange({ ...draft, about });
+    <main className="screen screen--tabbed">
+      <div className="tabs diary-tabs" role="tablist">
+        {PAGES.map((p) => (
+          <button
+            key={p.id}
+            role="tab"
+            aria-selected={page === p.id}
+            className={`tab ${page === p.id ? 'is-active' : ''}`}
+            onClick={() => setPage(p.id)}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div className="screen-scroll" key={page}>
+        {page === 'diary' ? (
+          <>
+            <form
+              className="composer"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!draft.text.trim()) return;
                 setPicking(false);
+                onPost();
               }}
-            />
-          )}
-          <div className="composer-foot">
-            {draft.about ? (
-              <button
-                type="button"
-                className={`subject subject--${draft.about.kind}`}
-                onClick={() => onDraftChange({ ...draft, about: null })}
-                aria-label={`「${draft.about.name}」について書くのをやめる`}
-              >
-                <span className="subject-name">{draft.about.name}</span>
-                <span aria-hidden="true">×</span>
-              </button>
-            ) : (
-              <button type="button" className="subject-add" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
-                {picking ? '選ばずに書く' : '＋ いきものについて書く'}
-              </button>
+            >
+              <textarea
+                className="input input--area"
+                rows={3}
+                maxLength={MAX_LENGTH}
+                value={draft.text}
+                onChange={(e) => onDraftChange({ ...draft, text: e.target.value })}
+                placeholder="今、思っていることを書いてみる"
+                aria-label="日記の本文"
+              />
+              {picking && (
+                <SubjectPicker
+                  creatures={data.creatures}
+                  selected={draft.about?.id ?? null}
+                  onPick={(about) => {
+                    onDraftChange({ ...draft, about });
+                    setPicking(false);
+                  }}
+                />
+              )}
+              <div className="composer-foot">
+                {draft.about ? (
+                  <button
+                    type="button"
+                    className={`subject subject--${draft.about.kind}`}
+                    onClick={() => onDraftChange({ ...draft, about: null })}
+                    aria-label={`「${draft.about.name}」について書くのをやめる`}
+                  >
+                    <span className="subject-name">{draft.about.name}</span>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                ) : (
+                  <button type="button" className="subject-add" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+                    {picking ? '選ばずに書く' : '＋ いきものについて書く'}
+                  </button>
+                )}
+                <button type="submit" className="post-btn" disabled={!draft.text.trim()}>
+                  書き記す
+                </button>
+              </div>
+            </form>
+
+            {posts.length === 0 && <p className="empty diary-empty">ここに、書いたことが並んでいきます。</p>}
+            <Timeline entries={posts} onEdit={onEdit} onDelete={onDelete} />
+          </>
+        ) : (
+          <>
+            <EaseChart records={stateRecords} onOpen={() => setExpanded(true)} />
+            <RecentRelief data={data} />
+
+            {records.length === 0 && (
+              <p className="empty diary-empty">
+                ここに、そのときの生きやすさや
+                <br />
+                できたことが並んでいきます。
+              </p>
             )}
-            <button type="submit" className="post-btn" disabled={!draft.text.trim()}>
-              書き記す
-            </button>
-          </div>
-        </form>
-
-        {entries.length === 0 && (
-          <p className="empty diary-empty">
-            ここに、書いたことや
-            <br />
-            そのときの生きづらさが並んでいきます。
-          </p>
+            <Timeline entries={records} onEdit={onEdit} onDelete={onDelete} onAnswer={onAnswer} />
+          </>
         )}
-
-        <Timeline entries={entries} onEdit={onEdit} onDelete={onDelete} onAnswer={onAnswer} />
       </div>
       {expanded && <EaseFull data={data} onClose={() => setExpanded(false)} />}
     </main>
@@ -307,7 +337,7 @@ function TimelineItem({
               maxLength={entry.type === 'post' ? MAX_LENGTH : undefined}
               value={editing}
               onChange={(e) => setEditing(e.target.value)}
-              aria-label="日記を編集"
+              aria-label="書いたことを編集"
             />
             <div className="entry-actions">
               <button

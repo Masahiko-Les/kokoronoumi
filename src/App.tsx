@@ -104,7 +104,7 @@ interface Answering {
   later: boolean;
   open: boolean;
 }
-/** 海に「気持ちを記録」を出しておく期間。過ぎたあとは日記から答えられる */
+/** 海に「気持ちを記録」を出しておく期間。過ぎたあとは「記録」から答えられる */
 const WAIT_MS = 3 * 24 * 60 * 60 * 1000;
 const LATER_TOAST = 'あとで、左下のボタンから答えられます';
 
@@ -502,7 +502,7 @@ export default function App() {
     // 割合はたずねず、いきものたちが自由に泳ぐ海へ戻る
     setMode('free');
     if (feeling === 'later') setToast(LATER_TOAST);
-    else if (feeling) setToast('日記に記録しました');
+    else if (feeling) setToast('記録に残しました');
   };
 
   // ---- 気持ちの変化に、あとから答える
@@ -538,7 +538,7 @@ export default function App() {
       deleteRecord('help', answering.id);
       return;
     }
-    // 今回はやめておくときは、責めずに「まだ分からない」へ戻す。日記からは、また答えられる
+    // 今回はやめておくときは、責めずに「まだ分からない」へ戻す。「記録」からは、また答えられる
     const feeling = choice ?? (answering.later ? 'unsure' : null);
     if (!feeling) return;
     const { type, id } = answering;
@@ -547,7 +547,7 @@ export default function App() {
     setData((d) =>
       type === 'care' ? { ...d, careRecords: put(d.careRecords) } : { ...d, helpRecords: put(d.helpRecords) },
     );
-    if (choice && tab === 'sea') setToast('日記に記録しました');
+    if (choice && tab === 'sea') setToast('記録に残しました');
   };
 
   const finishHelp = (white: Creature, feeling: Feeling | null) => {
@@ -565,7 +565,7 @@ export default function App() {
     settle();
     setView(null);
     setMode('free');
-    setToast(feeling === 'later' ? LATER_TOAST : '日記に記録しました');
+    setToast(feeling === 'later' ? LATER_TOAST : '記録に残しました');
   };
 
   const closeSheet = useCallback(() => {
