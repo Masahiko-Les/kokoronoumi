@@ -646,8 +646,9 @@ export class OceanEngine {
         } else {
           if (!care.wStart) care.wStart = { x: s.x, y: s.y };
           const bSize = bSim?.size ?? base;
-          // 横に長い生物は、顔が重ならないよう少し離れて並ぶ
-          const long = (SWIMMERS.has(s.shape) ? 0.2 : 0) + (bSim && SWIMMERS.has(bSim.shape) ? 0.2 : 0);
+          // 前に長い姿どうしは、重ならないよう少し離れて寄り添う
+          const front = (shape?: CreatureShape) => (!shape ? 0 : SWIMMERS.has(shape) ? 0.2 : shape === 'octopus' ? 0.15 : 0);
+          const long = front(s.shape) + front(bSim?.shape);
           const ex = (bSim?.x ?? bx) - bSize * (0.62 + long) * (care.wStart.x <= bx ? 1 : -1);
           const ey = (bSim?.y ?? by) - bSize * 0.12;
           const k = ease(smooth(1.2, 7.4, careEl));
@@ -741,6 +742,10 @@ export class OceanEngine {
         // 振り返るのに3秒ほどかける
         s.face += clamp((s.side - s.face) * 1.6, -0.7, 0.7) * dt;
         targetAngle = clamp(s.vy * 0.03, -0.4, 0.4) * s.face;
+      } else if (s.shape === 'octopus') {
+        // タコの口は、いつも同じほうを向く。寄り添うときだけ、ゆっくり相手のほうへ向ける
+        if (care && Math.abs(s.look) > 0.3) s.side = s.look < 0 ? -1 : 1;
+        s.face += clamp((s.side - s.face) * 1.6, -0.7, 0.7) * dt;
       }
       s.angle += (targetAngle - s.angle) * Math.min(1, dt * 1.4);
 
