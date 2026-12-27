@@ -26,6 +26,12 @@ export function formatTime(iso: string): string {
   return Number.isNaN(d.getTime()) ? '—' : TIME.format(d);
 }
 
+/** 例：12/25 */
+export function formatMonthDay(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
 /** 今日から数えて何日前か。時刻ではなく、日付が変わった回数で数える */
 export function daysAgo(iso: string): number {
   const d = new Date(iso);

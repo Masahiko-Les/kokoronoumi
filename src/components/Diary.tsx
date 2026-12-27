@@ -13,6 +13,8 @@ import {
   type WinRecord,
 } from '../types';
 import { CloseIcon } from './CreatureList';
+import { EaseChart } from './EaseChart';
+import { RecentRelief } from './RecentRelief';
 import { FishIcon } from './FishIcon';
 import { formatDay, formatTime, shortName } from '../format';
 
@@ -67,6 +69,9 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, on
     <main className="screen">
       <div className="screen-scroll">
         <h1 className="screen-title">日記</h1>
+
+        <EaseChart records={stateRecords} />
+        <RecentRelief data={data} />
 
         <form
           className="composer"

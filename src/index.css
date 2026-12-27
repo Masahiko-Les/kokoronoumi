@@ -944,6 +944,31 @@ button:disabled { cursor: default; }
 .screen-head { display: flex; align-items: flex-start; }
 .screen-head .screen-title { flex: 1; }
 
+/* 日記の上に置く、生きやすさの移り変わりと、最近少し楽になったこと */
+.ease, .recent { margin-bottom: 12px; padding: 12px 16px; border-radius: 20px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); }
+.ease h2, .recent h2 { margin: 0; font-size: 12.5px; font-weight: 400; letter-spacing: 0.06em; color: var(--ink-soft); }
+.ease-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ease-head p { margin: 0; font-family: var(--num); }
+.ease-head time { font-size: 12px; color: var(--ink-soft); }
+.ease-head b { margin-left: 8px; font-weight: 300; font-size: 22px; }
+.ease svg { display: block; width: 100%; height: auto; margin-top: 4px; touch-action: pan-y; cursor: crosshair; }
+.ease text { font-family: var(--num); font-size: 10px; fill: var(--ink-soft); }
+.ease-grid { stroke: rgba(220, 248, 255, 0.14); stroke-width: 1; }
+.ease-cross { stroke: rgba(235, 250, 255, 0.45); stroke-width: 1; }
+.ease-line { fill: none; stroke: #e8fcff; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.ease-dot { fill: #e8fcff; }
+.ease-dot--current { stroke: #1a5a86; stroke-width: 1.6; }
+.recent ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.recent li { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+.recent li + li { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.recent-icon { flex: none; width: 36px; height: 36px; }
+.recent-text { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 6px 0; }
+.recent-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-name { font-size: 14px; letter-spacing: 0.04em; }
+.recent-to { font-size: 11.5px; color: var(--ink-soft); }
+.recent time { flex: none; font-family: var(--num); font-size: 13px; color: var(--ink-soft); }
+.recent + .composer, .ease + .composer { margin-top: 20px; }
+
 .composer { display: grid; gap: 10px; margin-bottom: 28px; }
 .composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .post-btn {
