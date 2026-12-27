@@ -9,12 +9,15 @@ type Page = 'howto' | 'support' | 'about' | 'privacy' | 'backup' | 'data';
 
 interface Props {
   data: AppData;
+  /** 初めて開いたときの案内を、もう一度見る */
+  onOpening: () => void;
   onRestore: (data: AppData) => boolean;
   onClearRecords: () => void;
   onResetAll: () => void;
 }
 
-const PAGES: { id: Page; label: string }[] = [
+const PAGES: { id: Page | 'opening'; label: string }[] = [
+  { id: 'opening', label: 'オープニング' },
   { id: 'howto', label: '使い方' },
   { id: 'support', label: '相談できるところ' },
   { id: 'about', label: 'このアプリについて' },
@@ -23,7 +26,7 @@ const PAGES: { id: Page; label: string }[] = [
   { id: 'data', label: 'データの削除' },
 ];
 
-export function Settings({ data, onRestore, onClearRecords, onResetAll }: Props) {
+export function Settings({ data, onOpening, onRestore, onClearRecords, onResetAll }: Props) {
   const [page, setPage] = useState<Page | null>(null);
 
   if (!page) {
@@ -34,7 +37,7 @@ export function Settings({ data, onRestore, onClearRecords, onResetAll }: Props)
           <ul className="settings-list">
             {PAGES.map((p) => (
               <li key={p.id}>
-                <button onClick={() => setPage(p.id)}>
+                <button onClick={() => (p.id === 'opening' ? onOpening() : setPage(p.id))}>
                   {p.label}
                   <ChevronIcon />
                 </button>

@@ -59,7 +59,7 @@ const SWIPE_PX = 48;
 /** 連打で読む前に次へ進まないようにする間隔 */
 const GUARD_MS = 400;
 
-/** 初めて開いたときだけ表示する、タイトルと3枚の案内 */
+/** 初めて開いたときと、設定の「オープニング」を選んだときに表示する、タイトルと3枚の案内 */
 export function Intro({ leaving, onFinish }: Props) {
   const [step, setStep] = useState(0); // 0 はタイトル、1〜3 はスライド
   const changedAt = useRef(0);

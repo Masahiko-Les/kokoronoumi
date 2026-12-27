@@ -111,8 +111,10 @@ const LATER_TOAST = 'あとで、左下のボタンから答えられます';
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadData());
   // 案内は初めて開いたときだけ。2回目からはすぐに海を見せる
-  const [showIntro] = useState(() => !hasSeenIntro());
-  const [started, setStarted] = useState(!showIntro);
+  const [firstTime] = useState(() => !hasSeenIntro());
+  // 案内を見せた回数。設定の「オープニング」から、もう一度見られる
+  const [introRun, setIntroRun] = useState(firstTime ? 1 : 0);
+  const [started, setStarted] = useState(!firstTime);
   const [tab, setTab] = useState<Tab>('sea');
   const [draft, setDraft] = useState<DiaryDraft>(EMPTY_DRAFT);
   const [mode, setMode] = useState<OceanMode>('free');
@@ -133,7 +135,7 @@ export default function App() {
   const [winning, setWinning] = useState(false);
   const [winDraft, setWinDraft] = useState('');
   // 開いたときに1つだけ見せる、過去の「できたこと」
-  const [pastWin] = useState(() => (showIntro ? null : pickPastWin(data.wins)));
+  const [pastWin] = useState(() => (firstTime ? null : pickPastWin(data.wins)));
   const [recalling, setRecalling] = useState(false);
   const releasing = useRef(false);
   // あとから気持ちの変化に答えている記録。閉じる動きの間も中身を見せるため、open を分けて持つ
@@ -711,8 +713,9 @@ export default function App() {
         <canvas ref={canvasRef} className="ocean-canvas" />
       </div>
 
-      {showIntro && (
+      {introRun > 0 && (
         <Intro
+          key={introRun}
           leaving={started}
           onFinish={() => {
             markIntroSeen();
@@ -804,6 +807,14 @@ export default function App() {
       )}
       {tab === 'settings' && (
         <Settings
+          onOpening={() => {
+            // データには触れず、海だけを見せて案内をはじめから流す
+            setToast(null);
+            setMode('free');
+            setTab('sea');
+            setStarted(false);
+            setIntroRun((n) => n + 1);
+          }}
           data={data}
           onRestore={(restored) => {
             // 先に保存できるかを確かめ、できないときは今の内容を残す
