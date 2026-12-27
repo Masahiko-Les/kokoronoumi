@@ -6,10 +6,12 @@ interface Props {
   text: string;
   onChange: (text: string) => void;
   onSubmit: () => void;
+  /** これまでの「できたこと」の一覧を開く */
+  onOpenList: () => void;
 }
 
 /** 日々の小さなできたことを書く。1つ書くと、海にアジが1匹増える */
-export function WinForm({ count, text, onChange, onSubmit }: Props) {
+export function WinForm({ count, text, onChange, onSubmit, onOpenList }: Props) {
   return (
     <form
       className="win-form"
@@ -31,7 +33,11 @@ export function WinForm({ count, text, onChange, onSubmit }: Props) {
       <button type="submit" className="primary-btn" disabled={!text.trim()}>
         海に放す
       </button>
-      {count > 0 && <p className="win-count">いま、{count}匹のアジが泳いでいます</p>}
+      {count > 0 && (
+        <button type="button" className="text-btn win-count" onClick={onOpenList}>
+          いま、{count}匹のアジが泳いでいます
+        </button>
+      )}
     </form>
   );
 }

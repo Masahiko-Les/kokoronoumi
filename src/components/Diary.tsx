@@ -4,9 +4,7 @@ import {
   isUnanswered,
   type AppData,
   type CareRecord,
-  type Creature,
   type DiaryPost,
-  type DiarySubject,
   type Feeling,
   type HelpRecord,
   type StateRecord,
@@ -17,12 +15,7 @@ import { EaseChart } from './EaseChart';
 import { EaseFull } from './EaseFull';
 import { RecentRelief } from './RecentRelief';
 import { FishIcon } from './FishIcon';
-import { formatDay, formatTime, shortName } from '../format';
-
-export interface DiaryDraft {
-  text: string;
-  about: DiarySubject | null;
-}
+import { formatDay, formatTime } from '../format';
 
 export type RecordType = 'post' | 'win' | 'state' | 'care' | 'help';
 
@@ -35,8 +28,8 @@ type Entry =
 
 interface Props {
   data: AppData;
-  draft: DiaryDraft;
-  onDraftChange: (draft: DiaryDraft) => void;
+  draft: string;
+  onDraftChange: (draft: string) => void;
   onPost: () => void;
   onEdit: (type: 'post' | 'win', id: string, text: string) => void;
   onDelete: (type: RecordType, id: string) => void;
@@ -59,7 +52,6 @@ const PAGES: { id: Page; label: string }[] = [
 /** 「日記」は思ったことを書く場所。「記録」は、割合・いきもの・できたことの振り返り */
 export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, onAnswer }: Props) {
   const [page, setPage] = useState<Page>('diary');
-  const [picking, setPicking] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const { diary, wins, stateRecords, careRecords, helpRecords } = data;
 
@@ -100,8 +92,7 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, on
               className="composer"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!draft.text.trim()) return;
-                setPicking(false);
+                if (!draft.trim()) return;
                 onPost();
               }}
             >
@@ -109,38 +100,13 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, on
                 className="input input--area"
                 rows={3}
                 maxLength={MAX_LENGTH}
-                value={draft.text}
-                onChange={(e) => onDraftChange({ ...draft, text: e.target.value })}
+                value={draft}
+                onChange={(e) => onDraftChange(e.target.value)}
                 placeholder="今、思っていることを書いてみる"
                 aria-label="日記の本文"
               />
-              {picking && (
-                <SubjectPicker
-                  creatures={data.creatures}
-                  selected={draft.about?.id ?? null}
-                  onPick={(about) => {
-                    onDraftChange({ ...draft, about });
-                    setPicking(false);
-                  }}
-                />
-              )}
               <div className="composer-foot">
-                {draft.about ? (
-                  <button
-                    type="button"
-                    className={`subject subject--${draft.about.kind}`}
-                    onClick={() => onDraftChange({ ...draft, about: null })}
-                    aria-label={`「${draft.about.name}」について書くのをやめる`}
-                  >
-                    <span className="subject-name">{draft.about.name}</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                ) : (
-                  <button type="button" className="subject-add" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
-                    {picking ? '選ばずに書く' : '＋ いきものについて書く'}
-                  </button>
-                )}
-                <button type="submit" className="post-btn" disabled={!draft.text.trim()}>
+                <button type="submit" className="post-btn" disabled={!draft.trim()}>
                   書き記す
                 </button>
               </div>
@@ -236,39 +202,6 @@ export function WinList({
   );
 }
 
-function SubjectPicker({
-  creatures,
-  selected,
-  onPick,
-}: {
-  creatures: Creature[];
-  selected: string | null;
-  onPick: (s: DiarySubject) => void;
-}) {
-  if (creatures.length === 0) return <p className="empty">まだいきものがいません。</p>;
-  return (
-    <div className="subject-picker">
-      {(['white', 'black'] as const).map((kind) => (
-        <div key={kind} className="chip-picker">
-          {creatures
-            .filter((c) => c.kind === kind)
-            .map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`subject subject--${kind}`}
-                aria-pressed={selected === c.id}
-                onClick={() => onPick({ id: c.id, name: shortName(c.name), kind })}
-              >
-                <span className="subject-name">{c.name}</span>
-              </button>
-            ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function FeelingResult({ feeling, onAnswer }: { feeling: Feeling; onAnswer: () => void }) {
   return (
     <>
@@ -301,6 +234,7 @@ function TimelineItem({
     <li className={`entry entry--${entry.type}`}>
       <div className="entry-head">
         <time dateTime={entry.at}>{formatTime(entry.at)}</time>
+        {/* 以前、いきものを選んで書いた日記には、その名前を残す */}
         {entry.type === 'post' && entry.post.about && (
           <span className={`subject subject--${entry.post.about.kind}`}>
             <span className="subject-name">{entry.post.about.name}</span>

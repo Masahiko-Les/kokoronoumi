@@ -895,7 +895,7 @@ button:disabled { cursor: default; }
 }
 .win-form { display: grid; gap: 14px; padding: 24px 22px 22px; max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .win-form .reflection-title { margin: 0; text-align: center; }
-.win-count { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.06em; color: var(--ink-soft); }
+.win-form .win-count { justify-self: center; min-height: 44px; margin: -6px 0 -10px; letter-spacing: 0.06em; }
 /* 開いたときに見せる、過去のできたこと */
 .past-win { display: flex; flex-direction: column; align-items: center; padding: 26px 22px 14px; text-align: center; max-height: calc(100dvh - 60px); }
 .past-win__icon { color: var(--ink-soft); line-height: 0; }
@@ -1000,7 +1000,7 @@ button:disabled { cursor: default; }
 .ease-note { position: absolute; width: 230px; max-height: 150px; overflow-y: auto; padding: 10px 14px; border-radius: 16px; background: rgba(6, 34, 66, 0.94); border: 1px solid rgba(225, 250, 255, 0.35); list-style: none; margin: 0; }
 .ease-note li + li { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
 .ease-note time { font-family: var(--num); font-size: 12px; color: var(--ink-soft); }
-.ease-note p { margin: 0; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; word-break: auto-phrase; }
+.ease-note p { margin: 0; white-space: pre-wrap; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; word-break: auto-phrase; }
 .recent ul { list-style: none; margin: 6px 0 0; padding: 0; }
 .recent li { display: flex; align-items: center; gap: 10px; min-height: 46px; }
 .recent li + li { border-top: 1px solid rgba(255, 255, 255, 0.08); }
@@ -1017,7 +1017,7 @@ button:disabled { cursor: default; }
 .recent + .day, .ease + .day { margin-top: 24px; }
 
 .composer { display: grid; gap: 10px; margin-bottom: 28px; }
-.composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.composer-foot { display: flex; justify-content: flex-end; }
 .post-btn {
   flex: none;
   min-height: 44px;
@@ -1031,8 +1031,6 @@ button:disabled { cursor: default; }
   transition: opacity 0.3s;
 }
 .post-btn:disabled { opacity: 0.35; }
-.subject-add { min-height: 44px; font-size: 13px; letter-spacing: 0.04em; color: var(--ink-soft); }
-.subject-picker { display: grid; gap: 12px; padding: 4px 0; }
 .subject {
   display: inline-flex;
   align-items: center;
@@ -1045,7 +1043,6 @@ button:disabled { cursor: default; }
   line-height: 1.6;
   text-align: left;
 }
-button.subject { padding: 8px 14px; font-size: 13px; }
 .subject-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .subject--white { background: rgba(236, 251, 255, 0.9); border: 1px solid #fff; color: #0c2c48; }
 .subject--black { background: rgba(8, 18, 44, 0.85); border: 1px solid rgba(150, 210, 255, 0.5); color: #e2f2ff; }

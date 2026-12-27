@@ -13,7 +13,10 @@ const ICON = 32;
 const NEAR = 33;
 const NOTE_W = 230;
 
-type Lane = CreatureKind | 'win';
+type Lane = CreatureKind | 'win' | 'post';
+/** グラフの下に並べるもの。上の段から順に */
+const ROWS: readonly Lane[] = ['win', 'post'];
+const ROW_H = 33;
 
 interface Mark {
   id: string;
@@ -32,8 +35,8 @@ interface Group {
   marks: Mark[];
 }
 
-/** いきものの力を借りたり、寄り添ってもらったり、できたことを書いたりした時を集める */
-function collectMarks({ creatures, helpRecords, careRecords, wins }: AppData): Mark[] {
+/** いきものの力を借りたり、寄り添ってもらったり、できたことや日記を書いたりした時を集める */
+function collectMarks({ creatures, helpRecords, careRecords, wins, diary }: AppData): Mark[] {
   const shapeOf = (id: string) => creatures.find((c) => c.id === id)?.shape ?? 'clione';
   const marks: Mark[] = [];
   const add = (m: Omit<Mark, 't'>) => {
@@ -51,6 +54,7 @@ function collectMarks({ creatures, helpRecords, careRecords, wins }: AppData): M
     add({ ...base, id: `${r.id}-b`, lane: 'black', shape: shapeOf(r.blackId) });
   }
   for (const w of wins) add({ id: w.id, lane: 'win', at: w.createdAt, text: shortName(w.text) });
+  for (const p of diary) add({ id: p.id, lane: 'post', at: p.createdAt, text: p.text });
   return marks.sort((a, b) => a.t - b.t);
 }
 
@@ -70,6 +74,20 @@ function ticksOf(start: number, end: number): { t: number; label: string }[] {
     d.setDate(d.getDate() + step);
   }
   return ticks;
+}
+
+/** 日記を書いた印 */
+function PenIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5 19l1-4.2L16.2 4.6a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L9.2 18 5 19zM14.4 6.4l3.2 3.2"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 /** 画面いっぱいの横向きのグラフ。縦に持っているときは、中身を回して横長に見せる */
@@ -136,8 +154,9 @@ export function EaseFull({ data, onClose }: { data: AppData; onClose: () => void
   const x1 = W - padR - 34;
   const y0 = 66;
   const base = H - padB - 26;
-  // いちばん下に、できたことの魚が並ぶ段をとる
-  const y1 = base - 38;
+  // いちばん下に、できたことの魚と、日記の印が並ぶ段をとる。まだ書いていないものの段は作らない
+  const rows = ROWS.filter((lane) => marks.some((m) => m.lane === lane));
+  const y1 = base - 5 - ROW_H * Math.max(1, rows.length);
   const xOf = (t: number) => (end > start ? x0 + ((t - start) / (end - start)) * (x1 - x0) : (x0 + x1) / 2);
   const yOf = (white: number) => y0 + (1 - white / 100) * (y1 - y0);
 
@@ -153,7 +172,7 @@ export function EaseFull({ data, onClose }: { data: AppData; onClose: () => void
   };
 
   const groups: Group[] = [];
-  for (const lane of ['white', 'black', 'win'] as const) {
+  for (const lane of ['white', 'black', 'win', 'post'] as const) {
     let last: Group | undefined;
     for (const m of marks) {
       if (m.lane !== lane) continue;
@@ -162,9 +181,10 @@ export function EaseFull({ data, onClose }: { data: AppData; onClose: () => void
       else groups.push((last = { key: m.id, lane, x, marks: [m] }));
     }
   }
-  // 白は線の上、黒は線の下、できたことはいちばん下
+  // 白は線の上、黒は線の下、できたことと日記はいちばん下
   const markY = (g: Group) => {
-    if (g.lane === 'win') return y1 + 21;
+    const row = rows.indexOf(g.lane);
+    if (row >= 0) return y1 + 21 + ROW_H * row;
     const y = lineAt(g.x);
     return g.lane === 'white' ? Math.max(y0 - 4, y - 32) : Math.min(y1 - 12, y + 32);
   };
@@ -222,8 +242,8 @@ export function EaseFull({ data, onClose }: { data: AppData; onClose: () => void
                 className="ease-stem"
                 x1={g.x}
                 x2={g.x}
-                y1={g.lane === 'win' ? y1 + 4 : lineAt(g.x)}
-                y2={g.lane === 'win' ? y1 : markY(g)}
+                y1={ROWS.includes(g.lane) ? y1 + 4 : lineAt(g.x)}
+                y2={ROWS.includes(g.lane) ? y1 : markY(g)}
               />
             ))}
             {scrub !== null && current && (
@@ -244,7 +264,13 @@ export function EaseFull({ data, onClose }: { data: AppData; onClose: () => void
                 aria-expanded={opened === g.key}
                 onClick={() => setOpened((k) => (k === g.key ? null : g.key))}
               >
-                {g.lane === 'win' ? <FishIcon size={26} /> : <CreatureIcon kind={g.lane} shape={m.shape ?? 'clione'} size={ICON} seed={m.id} still />}
+                {g.lane === 'win' ? (
+                  <FishIcon size={26} />
+                ) : g.lane === 'post' ? (
+                  <PenIcon />
+                ) : (
+                  <CreatureIcon kind={g.lane} shape={m.shape ?? 'clione'} size={ICON} seed={m.id} still />
+                )}
                 {g.marks.length > 1 && <span className="ease-mark__count">{g.marks.length}</span>}
               </button>
             );
