@@ -258,6 +258,9 @@ button:disabled { cursor: default; }
   transition: opacity 0.45s ease;
 }
 .state-overlay.is-grabbed .touch-glow { opacity: 1; }
+/* 目に入る主役は生きやすさ。生きづらさの数字は控えめにする */
+.ratio-label--black .ratio-number { font-size: 26px; }
+.ratio-label--black .ratio-number small { font-size: 13px; }
 .ratio-number { transition: transform 0.35s ease, text-shadow 0.35s ease; }
 .ratio-label--white .ratio-number { transform-origin: 50% 100%; }
 .ratio-label--black .ratio-number { transform-origin: 50% 0; }
