@@ -8,7 +8,7 @@ import {
   type CreatureDrawParams,
 } from './clione';
 import { drawPenguin, drawSeahorse, drawSeal, drawTurtle } from './friends';
-import { paintBody, ribbonPath, TAU, type Ctx, type Pt } from './paint';
+import { outlineAll, paintBody, ribbonPath, TAU, type Ctx, type Pt } from './paint';
 
 /**
  * クラゲ・タコ・ヒトデの描画と、姿ごとの振り分け。
@@ -85,59 +85,75 @@ function drawJellyfish(ctx: Ctx, p: CreatureDrawParams) {
 
 function drawOctopus(ctx: Ctx, p: CreatureDrawParams) {
   const pal = paletteFor(p.kind);
+  const white = p.kind === 'white';
+  // 口の向き。1 は右、-1 は左、0 は正面
+  const face = Math.max(-1, Math.min(1, p.face ?? 1));
   // 足が短いぶん、全体を少し大きくして他の生物と大きさをそろえる
-  ctx.translate(0, 13);
-  ctx.scale(1.14, 1.14);
+  ctx.translate(-face * 5, 14);
+  ctx.scale(1.12, 1.12);
   const breath = 1 + Math.sin(p.t * 1.1) * 0.025;
   // 足は全体がそろって、ゆっくり揺れる（6秒ほどで一往復）
   const slow = p.t * 1.05;
 
-  const arms = [-1, 1, -0.6, 0.6, -0.2, 0.2].map((u) => {
+  // 8本の足。先は外側へくるんと巻く
+  const arms = [-1, 1, -0.7, 0.7, -0.42, 0.42, -0.14, 0.14].map((u) => {
     const side = Math.sign(u);
     const a = Math.abs(u);
-    let x = u * 22;
-    let y = -5;
+    let x = u * 19;
+    let y = -6;
     // 0 が真下、正の値で外側を向く
-    let dir = 0.02 + a * 0.5 + Math.sin(slow - a * 0.5) * 0.07;
+    let dir = 0.02 + a * 0.62 + Math.sin(slow - a * 0.5) * 0.07;
     const drift = Math.sin(slow * 0.8 + 1) * 0.05 * side;
     const pts: Pt[] = [[x, y]];
-    const seg = 3.3 - a * 0.2;
-    for (let k = 1; k <= 10; k++) {
-      const v = k / 10;
-      dir += 0.005 + v * 0.13 * a + drift * v * 0.4;
-      x += Math.sin(dir) * side * seg;
-      y += Math.cos(dir) * seg;
+    for (let k = 1; k <= 12; k++) {
+      const v = k / 12;
+      dir += (0.02 + v * v * 0.36) * (0.35 + a * 0.65) + drift * v * 0.4;
+      x += Math.sin(dir) * side * 3.1;
+      y += Math.cos(dir) * 3.1;
       pts.push([x, y]);
     }
     return pts;
   });
-  const armPath = (pts: Pt[]) => ribbonPath(ctx, pts, 15, 9.5);
+  const armPath = (pts: Pt[]) => ribbonPath(ctx, pts, 13, 6);
 
+  // 丸く大きな頭。首のところで細くくびれる
   const headPath = () => {
     const b = breath;
     ctx.beginPath();
-    ctx.moveTo(0, -60);
-    ctx.bezierCurveTo(22 * b, -60, 36 * b, -46, 34 * b, -27);
-    ctx.bezierCurveTo(33 * b, -15, 28, -9, 27, -2);
-    ctx.bezierCurveTo(22, 6, -22, 6, -27, -2);
-    ctx.bezierCurveTo(-28, -9, -33 * b, -15, -34 * b, -27);
-    ctx.bezierCurveTo(-36 * b, -46, -22 * b, -60, 0, -60);
+    ctx.moveTo(0, -66);
+    ctx.bezierCurveTo(23 * b, -66, 37 * b, -53, 36 * b, -36);
+    ctx.bezierCurveTo(35 * b, -22, 24, -15, 23, -4);
+    ctx.bezierCurveTo(19, 5, -19, 5, -23, -4);
+    ctx.bezierCurveTo(-24, -15, -35 * b, -22, -36 * b, -36);
+    ctx.bezierCurveTo(-37 * b, -53, -23 * b, -66, 0, -66);
     ctx.closePath();
   };
 
-  // 先に輪郭だけをまとめて描き、上から塗る。頭と足の境目に線が出ず、ひと続きに見える
-  const outline = (style: string, width: number) => {
-    ctx.strokeStyle = style;
-    ctx.lineWidth = width;
-    for (const pts of arms) {
-      armPath(pts);
-      ctx.stroke();
-    }
-    headPath();
-    ctx.stroke();
+  // 前へ突き出た、筒のような長い口。息をするように、わずかに伸び縮みする
+  const reach = 1 + Math.sin(p.t * 1.1 + 0.8) * 0.03;
+  const tip: Pt = [face * 44 * reach, -14 + Math.sin(slow) * 0.8];
+  const base: Pt = [face * 9, -17];
+  // 根元は太く、先へ向かってすぼまる
+  const side = (s: number) => {
+    const w0 = 11.5;
+    const w1 = 6.6;
+    ctx.lineTo(base[0], base[1] + s * w0);
+    ctx.bezierCurveTo(base[0] + face * 9, base[1] + s * w0, tip[0] - face * 13, tip[1] + s * w1, tip[0], tip[1] + s * w1);
   };
-  if (pal.rimGlow) outline(pal.rimGlow, 4.5);
-  outline(pal.rim, 1.7);
+  const ring = (r: number) => {
+    ctx.beginPath();
+    ctx.ellipse(tip[0], tip[1], r * (1 - 0.48 * Math.abs(face)), r, face * 0.1, 0, TAU);
+  };
+  // 根元は顔に溶けこませて、境目を見せない
+  const fadeIn = (color: string) => {
+    const g = ctx.createLinearGradient(base[0], 0, base[0] + (tip[0] - base[0] || 1), 0);
+    g.addColorStop(0.12, color.replace(/[\d.]+\)$/, '0)'));
+    g.addColorStop(0.55, color);
+    return g;
+  };
+
+  // 先に輪郭だけをまとめて描き、上から塗る。頭と足の境目に線が出ず、ひと続きに見える
+  outlineAll(ctx, pal, [...arms.map((pts) => () => armPath(pts)), headPath]);
 
   const g = ctx.createLinearGradient(0, -6, 0, 30);
   g.addColorStop(0, pal.body[1]);
@@ -147,8 +163,47 @@ function drawOctopus(ctx: Ctx, p: CreatureDrawParams) {
     armPath(pts);
     ctx.fill();
   }
-  paintBody(ctx, p, pal, headPath, -28, 42, false);
-  drawFace(ctx, p, pal, -21);
+  // 吸盤
+  ctx.fillStyle = white ? 'rgba(120,196,232,0.34)' : 'rgba(150,205,255,0.2)';
+  for (const pts of arms) {
+    for (const [k, r] of [[7, 1.5], [10, 1.1]]) {
+      ctx.beginPath();
+      ctx.arc(pts[k][0], pts[k][1], r, 0, TAU);
+      ctx.fill();
+    }
+  }
+  paintBody(ctx, p, pal, headPath, -34, 42, false);
+
+  if (Math.abs(face) > 0.05) {
+    ctx.beginPath();
+    side(-1);
+    ctx.lineTo(tip[0], tip[1] + 6.6);
+    ctx.bezierCurveTo(tip[0] - face * 13, tip[1] + 6.6, base[0] + face * 9, base[1] + 11.5, base[0], base[1] + 11.5);
+    ctx.closePath();
+    ctx.fillStyle = fadeIn(pal.body[1]);
+    ctx.fill();
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = fadeIn(pal.rim);
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      side(s);
+      ctx.stroke();
+    }
+  }
+  // ふっくらした口先
+  ring(8.8);
+  ctx.fillStyle = pal.body[white ? 0 : 1];
+  ctx.fill();
+  ctx.strokeStyle = pal.rim;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  // 口の穴
+  ring(4.2);
+  ctx.fillStyle = white ? 'rgba(72,128,170,0.62)' : 'rgba(4,8,22,0.95)';
+  ctx.fill();
+
+  ctx.translate(face * 7, 0);
+  drawFace(ctx, p, pal, -35, { gap: 10.5, scale: 1.2, mouth: false });
 }
 
 // ------------------------------------------------------------------ ヒトデ
