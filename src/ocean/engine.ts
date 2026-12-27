@@ -5,6 +5,7 @@ import { Birth, BIRTH_HOLD } from './birth';
 import { Scenery } from './scenery';
 import { Roster } from './roster';
 import { School } from './school';
+import { Voyage, type VoyagePhase } from './voyage';
 import {
   boundaryY,
   LABEL_GAP,
@@ -14,7 +15,7 @@ import {
   type Insets,
 } from './layout';
 
-export type OceanMode = 'free' | 'state' | 'care';
+export type OceanMode = 'free' | 'state' | 'care' | 'voyage';
 
 interface Sim {
   id: string;
@@ -155,6 +156,7 @@ export class OceanEngine {
   private dim = 1;
   private care: CareState | null = null;
   private birth: Birth | null = null;
+  private voyage: Voyage | null = null;
   private time = 0;
   private last = 0;
   private raf = 0;
@@ -190,6 +192,7 @@ export class OceanEngine {
   setMode(mode: OceanMode) {
     if (this.mode === mode) return;
     if (this.mode === 'care' && mode !== 'care') this.care = null;
+    if (mode !== 'voyage') this.voyage = null;
     this.mode = mode;
     if (mode === 'state') this.birth?.release();
     if (mode === 'free') {
@@ -266,6 +269,24 @@ export class OceanEngine {
   /** アジの群れのあたりか(海の左上からの位置) */
   isNearSchool(x: number, y: number) {
     return this.school.isNear(x, y, this.W, this.H);
+  }
+
+  /** クジラのあたりか(海の左上からの位置) */
+  isNearWhale(x: number, y: number) {
+    return !this.birth && this.scenery.whaleAt(x, y, this.W, this.H) !== null;
+  }
+
+  /** クジラについていく。帰り着くと done を知らせる */
+  startVoyage(at: { x: number; y: number }, onPhase: (p: VoyagePhase) => void): boolean {
+    const heading = this.scenery.whaleAt(at.x, at.y, this.W, this.H);
+    if (heading === null) return false;
+    this.voyage = new Voyage(heading, onPhase);
+    this.mode = 'voyage';
+    return true;
+  }
+
+  leaveVoyage() {
+    this.voyage?.leave();
   }
 
   /** 新しく迎えたいきものを、光の中から誕生させる。寄り添いに続くときは、上のほうで生まれる */
@@ -531,7 +552,13 @@ export class OceanEngine {
 
   private update(dt: number) {
     this.rotate();
-    this.scenery.update(dt, this.W, this.H, this.mode === 'free');
+    const voyage = this.voyage;
+    if (voyage) {
+      voyage.update(dt);
+      this.scenery.accompany(dt, this.W, voyage.amount, voyage.leaving);
+    } else {
+      this.scenery.update(dt, this.W, this.H, this.mode === 'free');
+    }
     this.school.update(dt, this.mode === 'free');
     const t = this.time;
     const W = this.W;
@@ -729,7 +756,7 @@ export class OceanEngine {
         const a = sims[i];
         const c = sims[j];
         if (care && (a.id === care.whiteId || c.id === care.whiteId)) continue;
-        if (this.mode === 'free' && Math.abs(a.z - c.z) > 0.35) continue;
+        if ((this.mode === 'free' || this.mode === 'voyage') && Math.abs(a.z - c.z) > 0.35) continue;
         const dx = c.x - a.x;
         const dy = c.y - a.y;
         const d = Math.hypot(dx, dy) || 0.01;
@@ -773,7 +800,13 @@ export class OceanEngine {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
+    const voyage = this.voyage;
+    voyage?.drawDeep(ctx, W, H);
+    /** いつもの海の景色の濃さ。クジラについていくと薄れる */
+    const near = 1 - (voyage?.amount ?? 0);
+
     // 水面から差し込む大きな光
+    ctx.globalAlpha = 0.35 + 0.65 * near;
     {
       const g = ctx.createRadialGradient(W * 0.5, -H * 0.08, 0, W * 0.5, -H * 0.08, H * 0.75);
       g.addColorStop(0, `rgba(235,255,255,${0.32 + 0.22 * br})`);
@@ -808,8 +841,10 @@ export class OceanEngine {
       ctx.fill();
     }
     ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
 
     // 奥を通り過ぎるクジラと、できたことの数だけいるアジの群れ
+    voyage?.drawSeas(ctx, W, H);
     this.scenery.draw(ctx, W, H);
     this.school.draw(ctx, W, H);
 
@@ -826,6 +861,10 @@ export class OceanEngine {
     const sims = [...this.sims.values()].sort((a, b) => a.z - b.z);
     const care = this.care;
     for (const s of sims) {
+      if (voyage) {
+        this.drawFromAfar(voyage, s);
+        continue;
+      }
       const focus = care && (s.id === care.blackId || s.id === care.whiteId);
       const depthAlpha = 0.5 + 0.5 * s.z;
       const alpha = s.alpha * (focus ? 1 : depthAlpha * this.dim + (1 - this.dim) * 0.05);
@@ -852,10 +891,12 @@ export class OceanEngine {
 
     // 手前の粒と泡
     this.drawMotes(true);
+    ctx.globalAlpha = near;
     this.drawBubbles();
 
     // 水面のゆらぎ
     this.drawSurface();
+    ctx.globalAlpha = 1;
 
     // 境界線
     if (this.lineAmt > 0.01) this.drawBoundary();
@@ -868,6 +909,33 @@ export class OceanEngine {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
+  }
+
+  /** 視点が引くにつれて、いきものが小さな光に変わる */
+  private drawFromAfar(voyage: Voyage, s: Sim) {
+    const { ctx, W, H } = this;
+    const a = voyage.amount;
+    const [x, y] = voyage.place(s.x, s.y, W, H);
+    const body = s.alpha * (0.5 + 0.5 * s.z) * (1 - smooth(0.6, 0.95, a));
+    if (body > 0.01) {
+      drawCreature(ctx, s.shape, {
+        x,
+        y,
+        size: s.size * voyage.zoom,
+        angle: s.angle,
+        t: this.time + s.phase,
+        flapPhase: s.flapPhase,
+        flap: 0.4,
+        kind: s.kind,
+        alpha: body,
+        embrace: s.embrace,
+        look: s.look,
+        face: s.face,
+      });
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    voyage.drawLight(ctx, x, y, 3.4 + 1.4 * s.z, s.kind, s.alpha * smooth(0.5, 0.95, a), s.phase);
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   private drawMotes(front: boolean) {

@@ -41,7 +41,7 @@ type View =
 /** 割合を受け止める言葉を見せてから、どうしたいかをたずねるまでの時間 */
 const CONFIRM_MS = 2800;
 
-/** アジの群れを押し続けて、できたことの一覧が開くまでの時間 */
+/** アジの群れやクジラを押し続けて、一覧が開いたり、旅が始まったりするまでの時間 */
 const HOLD_MS = 500;
 /** これより指が動いたら、押したとは見なさない */
 const TAP_SLOP = 12;
@@ -75,6 +75,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('sea');
   const [draft, setDraft] = useState<DiaryDraft>(EMPTY_DRAFT);
   const [mode, setMode] = useState<OceanMode>('free');
+  // クジラについていく旅。words は最後の言葉が浮かんでいるところ、leaving は帰り道
+  const [voyage, setVoyage] = useState<'going' | 'words' | 'leaving'>('going');
   const [view, setViewState] = useState<View | null>(null);
   const [lastView, setLastView] = useState<View | null>(null);
   const setView = useCallback((v: View | null) => {
@@ -219,7 +221,24 @@ export default function App() {
     tap.current = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
     if (mode !== 'free' || view || care) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    if (!engineRef.current?.isNearSchool(e.clientX - rect.left, e.clientY - rect.top)) return;
+    const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (!engine.isNearSchool(at.x, at.y)) {
+      if (!engine.isNearWhale(at.x, at.y)) return;
+      hold.current = window.setTimeout(() => {
+        const started = engine.startVoyage(at, (phase) => {
+          if (phase === 'done') setMode('free');
+          else setVoyage(phase);
+        });
+        if (!started) return;
+        tap.current = null;
+        setToast(null);
+        setVoyage('going');
+        setMode('voyage');
+      }, HOLD_MS);
+      return;
+    }
     hold.current = window.setTimeout(() => {
       tap.current = null;
       setToast(null);
@@ -659,6 +678,21 @@ export default function App() {
         </button>
       )}
 
+      <p className={`voyage-words ${mode === 'voyage' && voyage === 'words' ? 'is-visible' : ''}`} aria-live="polite">
+        {mode === 'voyage' && (
+          <>
+            <span className="nowrap">この海は、</span>
+            <wbr />
+            <span className="nowrap">どこまでもつながっています</span>
+          </>
+        )}
+      </p>
+      {mode === 'voyage' && voyage !== 'leaving' && (
+        <button className="skip-btn" onClick={() => engineRef.current?.leaveVoyage()}>
+          海に戻る
+        </button>
+      )}
+
       {tab === 'diary' && (
         <Diary
           data={data}
@@ -723,7 +757,7 @@ export default function App() {
         できたこと
       </button>
 
-      <TabBar tab={tab} visible={started && !care && !view} onSelect={selectTab} />
+      <TabBar tab={tab} visible={started && !care && !view && mode !== 'voyage'} onSelect={selectTab} />
 
       <div className={`toast ${toast ? 'is-visible' : ''}`} role="status">
         {toast}
