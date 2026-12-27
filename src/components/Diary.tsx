@@ -170,7 +170,7 @@ function Timeline({ entries, onEdit, onDelete, onAnswer }: TimelineProps) {
   );
 }
 
-/** アジの群れを長押しすると開く、これまでの「できたこと」 */
+/** アジの群れか「できたこと」のボタンを長押しすると開く、これまでの「できたこと」 */
 export function WinList({
   wins,
   onEdit,

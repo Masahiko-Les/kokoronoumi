@@ -42,7 +42,7 @@ type View =
 /** 割合を受け止める言葉を見せてから、どうしたいかをたずねるまでの時間 */
 const CONFIRM_MS = 2800;
 
-/** アジの群れやクジラを押し続けて、一覧が開いたり、旅が始まったりするまでの時間 */
+/** アジの群れやクジラ、「できたこと」のボタンを押し続けて、一覧が開いたり、旅が始まったりするまでの時間 */
 const HOLD_MS = 500;
 /** これより指が動いたら、押したとは見なさない */
 const TAP_SLOP = 12;
@@ -118,6 +118,8 @@ export default function App() {
   const insetProbe = useRef<HTMLDivElement>(null);
   const engineRef = useRef<OceanEngine | null>(null);
   const hold = useRef<number | undefined>(undefined);
+  const winHeld = useRef(false);
+  const winPress = useRef({ x: 0, y: 0 });
   const tap = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
 
   // ---- 永続化
@@ -224,6 +226,11 @@ export default function App() {
 
   // ---- 海へのタップ
   const cancelHold = () => window.clearTimeout(hold.current);
+  const openWins = () => {
+    tap.current = null;
+    setToast(null);
+    setView({ name: 'wins' });
+  };
   const onStageDown = (e: React.PointerEvent) => {
     cancelHold();
     tap.current = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
@@ -247,11 +254,7 @@ export default function App() {
       }, HOLD_MS);
       return;
     }
-    hold.current = window.setTimeout(() => {
-      tap.current = null;
-      setToast(null);
-      setView({ name: 'wins' });
-    }, HOLD_MS);
+    hold.current = window.setTimeout(openWins, HOLD_MS);
   };
   const onStageMove = (e: React.PointerEvent) => {
     const s = tap.current;
@@ -275,6 +278,25 @@ export default function App() {
       if (y < lineY - 20) setView({ name: 'list', kind: 'white' });
       else if (y > lineY + 20) setView({ name: 'list', kind: 'black' });
     }
+  };
+
+  // ---- 「できたこと」のボタン。短く押すと書く画面、長押しで一覧
+  const onWinDown = (e: React.PointerEvent) => {
+    cancelHold();
+    winHeld.current = false;
+    winPress.current = { x: e.clientX, y: e.clientY };
+    hold.current = window.setTimeout(() => {
+      winHeld.current = true;
+      openWins();
+    }, HOLD_MS);
+  };
+  const onWinMove = (e: React.PointerEvent) => {
+    if (Math.hypot(e.clientX - winPress.current.x, e.clientY - winPress.current.y) > TAP_SLOP) cancelHold();
+  };
+  const onWinClick = (e: React.MouseEvent) => {
+    // 長押しで一覧を開いたあと、指を離したときの分は無視する(キーボードからの操作は detail が 0)
+    if (winHeld.current && e.detail !== 0) return;
+    setWinning(true);
   };
 
   // ---- 境界線
@@ -760,7 +782,13 @@ export default function App() {
 
       <button
         className={`win-btn ${started && tab === 'sea' && mode === 'free' && !view && !care ? 'is-visible' : ''}`}
-        onClick={() => setWinning(true)}
+        onPointerDown={onWinDown}
+        onPointerMove={onWinMove}
+        onPointerUp={cancelHold}
+        onPointerLeave={cancelHold}
+        onPointerCancel={cancelHold}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={onWinClick}
       >
         <span className="win-btn__icon">
           <FishIcon />
