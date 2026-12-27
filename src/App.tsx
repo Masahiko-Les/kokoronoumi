@@ -15,7 +15,7 @@ import {
   type Feeling,
   type WinRecord,
 } from './types';
-import { daysAgo, shortName } from './format';
+import { daysAgo, shortName, toTens } from './format';
 import { Intro } from './components/Intro';
 import { StateOverlay } from './components/StateOverlay';
 import { Sheet } from './components/Sheet';
@@ -130,6 +130,10 @@ export default function App() {
     if (v) setLastView(v);
   }, []);
   const [care, setCare] = useState<CareSession | null>(null);
+  // 境界線を動かしている間の、10%刻みにする前の値。指になめらかについていくために使う
+  const [sliding, setSliding] = useState<number | null>(null);
+  const slide = useRef(0);
+  const white = sliding ?? toTens(data.white);
   const [confirmed, setConfirmed] = useState(false);
   const [choosing, setChoosing] = useState(false);
   // 白のいきものの力を借りたあと、気持ちの変化をたずねている間
@@ -218,8 +222,8 @@ export default function App() {
     releasing.current = false;
   }, [data.wins.length, started]);
   useEffect(() => {
-    engineRef.current?.setWhite(data.white);
-  }, [data.white]);
+    engineRef.current?.setWhite(white);
+  }, [white]);
   useEffect(() => {
     engineRef.current?.setMode(mode);
   }, [mode]);
@@ -283,7 +287,7 @@ export default function App() {
     else setView({ name: 'list', kind: choice, slow: true });
   };
 
-  const lineY = boundaryY(size.h, insets, data.white);
+  const lineY = boundaryY(size.h, insets, white);
 
   // ---- 海へのタップ
   const cancelHold = () => window.clearTimeout(hold.current);
@@ -359,6 +363,8 @@ export default function App() {
     if (mode === 'free') {
       const rect = e.currentTarget.getBoundingClientRect();
       if (startTrip({ x: e.clientX - rect.left, y: e.clientY - rect.top })) return;
+      window.cancelAnimationFrame(slide.current);
+      setSliding(null);
       setMode('state');
       return;
     }
@@ -383,13 +389,24 @@ export default function App() {
 
   // ---- 境界線
   const onRatioChange = useCallback((white: number) => {
-    setData((d) => ({ ...d, white }));
+    window.cancelAnimationFrame(slide.current);
+    setSliding(white);
   }, []);
   const onRatioGrab = useCallback(() => {
     setConfirmed(false);
     setToast(null);
   }, []);
-  const onRatioConfirm = useCallback((white: number) => {
+  const onRatioConfirm = useCallback((from: number) => {
+    const white = toTens(from);
+    // 離したところから近い10%へ、線をそっと動かす
+    const t0 = performance.now();
+    const move = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 600));
+      setSliding(k < 1 ? from + (white - from) * k * k * (3 - 2 * k) : null);
+      if (k < 1) slide.current = window.requestAnimationFrame(move);
+    };
+    window.cancelAnimationFrame(slide.current);
+    slide.current = window.requestAnimationFrame(move);
     const now = new Date().toISOString();
     const pending = pendingStateId.current;
     const id = pending ?? newId('s');
@@ -759,7 +776,7 @@ export default function App() {
 
       <StateOverlay
         visible={mode === 'state' && !view}
-        white={data.white}
+        white={white}
         lineY={lineY}
         height={size.h}
         insets={insets}

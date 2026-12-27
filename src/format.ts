@@ -1,3 +1,6 @@
+/** 割合は、分かりやすいよう10%刻みで見せる */
+export const toTens = (percent: number) => Math.round(percent / 10) * 10;
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { whiteFromY, type Insets } from '../ocean/layout';
+import { toTens } from '../format';
 
 interface Props {
   visible: boolean;
@@ -34,7 +35,8 @@ export function StateOverlay({
 }: Props) {
   const drag = useRef<{ id: number; offset: number; last: number } | null>(null);
   const [grabbed, setGrabbed] = useState(false);
-  const black = 100 - white;
+  const shown = toTens(white);
+  const black = 100 - shown;
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!visible) return;
@@ -76,10 +78,9 @@ export function StateOverlay({
       onConfirm(white);
       return;
     }
-    const step = e.shiftKey ? 10 : 1;
     let v = white;
-    if (e.key === 'ArrowDown') v = Math.min(100, white + step);
-    else if (e.key === 'ArrowUp') v = Math.max(0, white - step);
+    if (e.key === 'ArrowDown') v = Math.min(100, shown + 10);
+    else if (e.key === 'ArrowUp') v = Math.max(0, shown - 10);
     else return;
     e.preventDefault();
     onGrab();
@@ -103,7 +104,7 @@ export function StateOverlay({
       <div className="ratio-label ratio-label--white" style={{ top: lineY }}>
         <span className="ratio-caption">生きやすさ</span>
         <span className="ratio-number">
-          {white}
+          {shown}
           <small>%</small>
         </span>
       </div>
@@ -127,8 +128,8 @@ export function StateOverlay({
         aria-label="生きやすさと生きづらさの境界線"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={white}
-        aria-valuetext={`生きやすさ ${white}%、生きづらさ ${black}%`}
+        aria-valuenow={shown}
+        aria-valuetext={`生きやすさ ${shown}%、生きづらさ ${black}%`}
         tabIndex={visible ? 0 : -1}
         onKeyDown={onKeyDown}
       >
@@ -139,7 +140,7 @@ export function StateOverlay({
 
       <p className="state-message" role="status">
         <span className="state-message__text" key={confirmed ? 'confirmed' : 'prompt'}>
-          {confirmed ? `あなたの今の生きやすさは\n${white}%ですね` : 'あなたの今の生きやすさを\n表してみてください'}
+          {confirmed ? `あなたの今の生きやすさは\n${shown}%ですね` : 'あなたの今の生きやすさを\n表してみてください'}
         </span>
       </p>
     </div>

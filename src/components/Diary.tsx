@@ -15,7 +15,7 @@ import { EaseChart } from './EaseChart';
 import { EaseFull } from './EaseFull';
 import { RecentRelief } from './RecentRelief';
 import { FishIcon } from './FishIcon';
-import { formatDay, formatTime } from '../format';
+import { formatDay, formatTime, toTens } from '../format';
 
 export type RecordType = 'post' | 'win' | 'state' | 'care' | 'help';
 
@@ -50,9 +50,14 @@ const PAGES: { id: Page; label: string }[] = [
 ];
 
 /** 「日記」は思ったことを書く場所。「記録」は、割合・いきもの・できたことの振り返り */
-export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, onAnswer }: Props) {
+export function Diary({ data: saved, draft, onDraftChange, onPost, onEdit, onDelete, onAnswer }: Props) {
   const [page, setPage] = useState<Page>('diary');
   const [expanded, setExpanded] = useState(false);
+  // 以前の細かい割合も、10%刻みで見せる。保存した値は変えない
+  const data = useMemo(
+    () => ({ ...saved, stateRecords: saved.stateRecords.map((r) => ({ ...r, white: toTens(r.white) })) }),
+    [saved],
+  );
   const { diary, wins, stateRecords, careRecords, helpRecords } = data;
 
   const posts = useMemo<Entry[]>(
