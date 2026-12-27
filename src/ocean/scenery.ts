@@ -2,6 +2,7 @@
  * 海の奥をときどき通り過ぎる、白いクジラ。
  * 心のいきものではないので、淡く、ゆっくり動かす。長押しすると、ついていける。
  */
+import type { WhalePose } from './voyage';
 
 interface Visitor {
   /** 進む向き。1 は右へ、-1 は左へ */
@@ -18,6 +19,9 @@ interface Visitor {
 const TAU = Math.PI * 2;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
+/** 水の中にいるときの、水の境目の高さ(画面の少し上) */
+const DEEP_NEAR = -40;
+
 export class Scenery {
   private visitor: Visitor | null = null;
   private wait = rand(20, 40);
@@ -26,13 +30,14 @@ export class Scenery {
   /** クジラをいったん小さく描いておく場所。ぼかして重ねるために使う */
   /** クジラについていくときの、視点の引き具合 0..1 */
   private apart = 0;
-  /** 頭の上げ下げ */
-  private pitch = 0;
+  /** ついていく間の姿勢 */
+  private pose: WhalePose | null = null;
   private mist: HTMLCanvasElement | null = null;
 
   /** calm が false の間(割合を選んでいるときなど)は、姿を消して新しくも現れない */
   update(dt: number, W: number, H: number, calm: boolean) {
     this.time += dt;
+    this.pose = null;
     this.shown += ((calm ? 1 : 0) - this.shown) * Math.min(1, dt * 0.9);
     const v = this.visitor;
     if (v) {
@@ -59,10 +64,10 @@ export class Scenery {
   }
 
   /** ついていく間、クジラは画面の中ほどへ寄り、帰り道ではまた自分の道を泳いでいく */
-  accompany(dt: number, W: number, amount: number, leaving: boolean, pitch: number) {
+  accompany(dt: number, W: number, amount: number, leaving: boolean, pose: WhalePose) {
     this.time += dt;
     this.apart = amount;
-    this.pitch = pitch;
+    this.pose = pose;
     const v = this.visitor;
     if (!v) return;
     if (leaving) {
@@ -87,71 +92,85 @@ export class Scenery {
     };
   }
 
-  draw(ctx: CanvasRenderingContext2D, W: number, H: number) {
-    const v = this.visitor;
-    if (!v || this.shown < 0.01) return;
+  /** クジラの今の位置と大きさ。near は、クジラのいるところの水面の高さ */
+  private place(v: Visitor, W: number, H: number, near: number) {
     const along = v.travel - v.length;
-    const drift = Math.sin(this.time * 0.16 + v.phase);
-    ctx.save();
-    ctx.translate(v.dir > 0 ? along : W - along, H * v.y + drift * H * 0.012);
     // 視点が引くと、全身が見えてくる
     const k = 1 + (Math.min(1, (W * 0.8) / v.length) - 1) * this.apart;
-    ctx.scale(v.dir * k, k);
-    ctx.rotate(-this.pitch);
-    this.drawMistyWhale(ctx, v);
+    const L = v.length * k;
+    let x = v.dir > 0 ? along : W - along;
+    let y = H * v.y + Math.sin(this.time * 0.16 + v.phase) * H * 0.012;
+    const p = this.pose;
+    if (p) {
+      x += v.dir * p.ahead * L;
+      const bob = Math.sin(this.time * 0.55) * L * 0.008 * (1 - p.deep);
+      y = near + p.deep * (y - DEEP_NEAR) + p.low * L + bob;
+    }
+    return { x, y, k, L, pitch: p?.pitch ?? 0 };
+  }
+
+  private drawAt(ctx: CanvasRenderingContext2D, v: Visitor, at: { x: number; y: number; k: number; pitch: number }, sunlit: boolean, alpha = 1) {
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.scale(v.dir * at.k, at.k);
+    ctx.rotate(-at.pitch);
+    this.drawMistyWhale(ctx, v, sunlit, alpha);
     ctx.restore();
   }
 
-  /** 水面に浮かんで息をするクジラ。rise は浮かび上がった度合い。潮を吹く場所を返す */
-  drawAfloat(ctx: CanvasRenderingContext2D, W: number, y: number, rise: number) {
+  draw(ctx: CanvasRenderingContext2D, W: number, H: number, near = DEEP_NEAR) {
+    const v = this.visitor;
+    if (!v || this.shown < 0.01) return;
+    this.drawAt(ctx, v, this.place(v, W, H, near), false);
+  }
+
+  /** 水面のクジラ。水の上に出ているところをはっきり、水の中はうっすら描く。潮を吹く場所を返す */
+  drawAfloat(ctx: CanvasRenderingContext2D, W: number, H: number, near: number, line: number) {
     const v = this.visitor;
     if (!v) return null;
-    const k = Math.min(1, (W * 0.86) / v.length);
-    const L = v.length * k;
-    const bob = Math.sin(this.time * 0.55) * L * 0.008;
-    const cy = y + L * (0.12 * (1 - rise) - 0.02) + bob;
+    const at = this.place(v, W, H, line);
+    const { x: cx, y: cy, L, pitch } = at;
+    this.drawAt(ctx, v, at, true, 0.16 * (1 - Math.min(1, Math.max(0, (cy - near) / (L * 0.45)))));
     ctx.save();
-    // 水の中に沈んでいるところは描かない
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(W, 0);
-    for (let x = W; x >= -8; x -= 8) ctx.lineTo(x, y + Math.sin(x * 0.05 + this.time * 0.8) * 1.6);
+    for (let x = W; x >= -8; x -= 8) ctx.lineTo(x, near + Math.sin(x * 0.05 + this.time * 0.8) * 1.6);
     ctx.closePath();
     ctx.clip();
-    ctx.translate(W / 2, cy);
-    ctx.scale(v.dir * k, k);
-    ctx.rotate(-0.09);
-    this.drawMistyWhale(ctx, v, true);
+    this.drawAt(ctx, v, at, true);
     ctx.restore();
-    // 水ぎわは、海の色にとけていく
-    const melt = ctx.createLinearGradient(0, y - L * 0.025, 0, y + 6);
-    melt.addColorStop(0, 'rgba(74,112,178,0)');
-    melt.addColorStop(0.8, `rgba(74,112,178,${0.6 * rise})`);
-    melt.addColorStop(1, 'rgba(74,112,178,0)');
-    ctx.fillStyle = melt;
-    ctx.fillRect(W / 2 - L * 0.52, y - L * 0.025, L * 1.04, L * 0.025 + 6);
-    // 体のまわりの、水のきらめき
+
+    // 体が水面を横切っているあたりの、水のきらめき。頭から入るときは頭のほうから順に沈む
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = `rgba(255,248,224,${0.6 * rise})`;
-    ctx.beginPath();
-    for (let i = 0; i < 9; i++) {
-      const x = W / 2 + ((i - 4) / 4) * L * 0.44 + Math.sin(this.time * 0.6 + i * 2) * 3;
-      const yy = y + 3 + (i % 3) * 4 + Math.sin(this.time * 0.8 + i) * 1.2;
-      ctx.moveTo(x - 9, yy);
-      ctx.quadraticCurveTo(x, yy - 2.5, x + 9, yy);
+    for (let i = 0; i <= 16; i++) {
+      const u = i / 16;
+      const along = (0.5 - u * 0.95) * L;
+      const thick = L * 0.1 * Math.sin(Math.PI * Math.pow(u * 0.92 + 0.04, 0.6));
+      const mid = cy - along * Math.sin(pitch);
+      const cut = 1 - Math.min(1, Math.abs(mid - near) / (thick + L * 0.03));
+      if (cut <= 0) continue;
+      const x = cx + v.dir * along * Math.cos(pitch) + Math.sin(this.time * 0.6 + i * 2) * 3;
+      const y = near + 2 + (i % 3) * 4 + Math.sin(this.time * 0.8 + i) * 1.2;
+      ctx.strokeStyle = `rgba(255,250,232,${0.75 * Math.min(1, cut * 2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 9, y);
+      ctx.quadraticCurveTo(x, y - 2.5, x + 9, y);
+      ctx.stroke();
     }
-    ctx.stroke();
     ctx.restore();
-    return { x: W / 2 + v.dir * L * 0.29, y: cy - L * 0.092 };
+    const hx = 0.29 * L;
+    const hy = -0.088 * L;
+    return { x: cx + v.dir * (hx * Math.cos(pitch) + hy * Math.sin(pitch)), y: cy - hx * Math.sin(pitch) + hy * Math.cos(pitch) };
   }
 
   /**
    * 遠くの水に霞むように、輪郭をぼかして描く。
    * Safari では ctx.filter が使えないので、小さく描いたものを少しずつずらして重ねる。
    */
-  private drawMistyWhale(ctx: CanvasRenderingContext2D, v: Visitor, sunlit = false) {
+  private drawMistyWhale(ctx: CanvasRenderingContext2D, v: Visitor, sunlit = false, alpha = 1) {
     const L = v.length;
     const w = L * 1.2;
     const h = L * 0.5;
@@ -197,7 +216,7 @@ export class Scenery {
       m.globalAlpha = 0.62;
       m.fillStyle = light;
       m.fillRect(-w / 2, -h / 2, w, h);
-      this.stack(ctx, mist, w, h, L * 0.006, copies, 0.24);
+      this.stack(ctx, mist, w, h, L * 0.006, copies, 0.24 * alpha);
       return;
     }
 

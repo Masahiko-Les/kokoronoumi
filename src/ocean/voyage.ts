@@ -9,22 +9,24 @@ type Ctx = CanvasRenderingContext2D;
 
 /** 視点が引ききるまでの秒数 */
 const RISE = 11;
-/** 上り始めてから水面に着くまでと、水面を抜けるところ（出発からの秒数） */
-const CLIMB: [number, number] = [28, 39];
-const SURFACE: [number, number] = [36, 41];
+/** 上り始めてから水面に着くまで、水の境目が画面を通り過ぎるところ、クジラが水面を割って浮かぶまで（出発からの秒数） */
+const CLIMB: [number, number] = [28, 40];
+const SURFACE: [number, number] = [36.5, 41.5];
+const EMERGE: [number, number] = [40, 46.5];
 /** クジラが息をする時刻 */
-const BREATHS = [42.5, 53];
-const LEAVE_AT = 67;
+const BREATHS = [45, 55.5];
+const LEAVE_AT = 70;
 /** 言葉が浮かぶ時刻と、静けさに戻る時刻 */
 const SCRIPT: [number, VoyagePhase][] = [
   [19, 'sea'],
   [27, 'quiet'],
-  [45, 'air'],
-  [51.5, 'quiet'],
-  [55.5, 'wish'],
+  [47.5, 'air'],
+  [54, 'quiet'],
+  [58, 'wish'],
 ];
-/** 水面から海の中へ戻る秒数 */
-const DIVE = 5;
+/** 頭から尾びれまで潜りきる秒数と、そのあと視点が水の中へ戻る秒数 */
+const DIVE = 6.5;
+const SINK = 4.5;
 const RETURN = 7;
 /** 引ききったときの、自分の海の大きさ */
 const FAR = 0.2;
@@ -51,18 +53,36 @@ interface FarSea {
 /** sea・air・wish は、それぞれの言葉が浮かんでいるところ */
 export type VoyagePhase = 'quiet' | 'sea' | 'air' | 'wish' | 'leaving' | 'done';
 
+export interface WhalePose {
+  /** 頭の上げ下げ。正が上向き */
+  pitch: number;
+  /** 画面の中ほどから前へ出ている量(全長に対する割合) */
+  ahead: number;
+  /** 水面から沈んでいる量(全長に対する割合) */
+  low: number;
+  /** 水の深いところにいる度合い。1 がいつもの深さ、0 が水面のそば */
+  deep: number;
+}
+
 export class Voyage {
   /** 0 がいつもの海、1 が引ききったところ */
   amount = 0;
   /** 水面へ上る度合い 0..1 と、水面を抜けた度合い 0..1 */
   climb = 0;
   surface = 0;
-  /** クジラの頭の上げ下げ */
-  pitch = 0;
+  /** クジラの姿勢。水の中でも水面でも、1頭が続けて動く */
+  readonly pose: WhalePose = { pitch: 0, ahead: 0, low: 0, deep: 1 };
+  /** 前へ進んだ量。まわりの景色をうしろへ流すのに使う */
+  private forward = 0;
   time = 0;
   readonly dir: 1 | -1;
   private leftAt: number | null = null;
-  private leftFrom = { amount: 1, climb: 0, surface: 0 };
+  private leftFrom = { amount: 1, climb: 0, surface: 0, low: 0, deep: 1, pitch: 0, ahead: 0 };
+  private goal: WhalePose = { ...this.pose };
+  private open = 0;
+  private lift = 0;
+  private pace = 1;
+  private speed = 1;
   private told = 0;
   private seas: FarSea[];
   private onPhase: (p: VoyagePhase) => void;
@@ -102,35 +122,77 @@ export class Voyage {
   leave() {
     if (this.leftAt !== null) return;
     this.leftAt = this.time;
-    this.leftFrom = { amount: this.amount, climb: this.climb, surface: this.surface };
+    this.leftFrom = { amount: this.amount, climb: this.climb, surface: this.surface, ...this.pose };
     this.onPhase('leaving');
   }
 
   update(dt: number) {
     this.time += dt;
     const t = this.time;
-    const slope = Math.sin(Math.PI * this.climb) * (this.leftAt === null ? 0.36 : -0.3);
-    this.pitch += (slope - this.pitch) * Math.min(1, dt * 1.1);
-    if (this.leftAt === null) {
-      this.amount = smooth(0, RISE, t);
-      this.climb = smooth(...CLIMB, t);
-      this.surface = smooth(...SURFACE, t);
-      while (this.told < SCRIPT.length && t > SCRIPT[this.told][0]) this.onPhase(SCRIPT[this.told++][1]);
-      if (t > LEAVE_AT) this.leave();
-      return;
-    }
-    // 水面にいるときは、まず海の中へ戻ってから、いつもの海へ近づく
+    if (this.leftAt === null) this.goOut(t);
+    else this.goHome(t - this.leftAt);
+    this.follow(dt);
+  }
+
+  private goOut(t: number) {
+    this.amount = smooth(0, RISE, t);
+    this.climb = smooth(...CLIMB, t);
+    this.open = smooth(...SURFACE, t);
+    // 頭を上げて前へ泳ぎ、頭から水面を割って、だんだん水平になる
+    const u = Math.min(1, Math.max(0, (t - EMERGE[0]) / (EMERGE[1] - EMERGE[0])));
+    this.goal = {
+      pitch: 0.44 * smooth(CLIMB[0], CLIMB[0] + 5, t) * (1 - smooth(0.2, 1, u)) + 0.05 * smooth(0.6, 1, u),
+      ahead: lerp(-0.22 * smooth(SURFACE[0], EMERGE[0], t), 0.05, smooth(0, 1, u)),
+      low: 0.21 * smooth(SURFACE[0], EMERGE[0], t) * (1 - u) ** 2 - 0.02 * u,
+      deep: 1 - smooth(SURFACE[0], SURFACE[1], t),
+    };
+    this.pace = 1 + 4 * smooth(CLIMB[0], CLIMB[0] + 5, t) * (1 - smooth(0.3, 1, u));
+    while (this.told < SCRIPT.length && t > SCRIPT[this.told][0]) this.onPhase(SCRIPT[this.told++][1]);
+    if (t > LEAVE_AT) this.leave();
+  }
+
+  private goHome(e: number) {
     const from = this.leftFrom;
-    const e = t - this.leftAt;
-    const dive = DIVE * from.surface;
-    this.surface = from.surface * (1 - smooth(0, dive || 1, e));
+    // 水面に出ているときは、頭から潜りきってから、視点も水の中へ戻る
+    const out = from.surface > 0.6;
+    const dive = out ? DIVE * 0.78 : 0;
+    const under = dive + (from.surface > 0 ? Math.max(3, SINK * from.surface) : 0);
+    const down = smooth(dive, under || 1, e);
+    this.open = from.surface > 0 ? lerp(from.surface, 1, out ? smooth(0, 1.5, e) : 0) * (1 - down) : 0;
     const sink = Math.max(2, 9 * from.climb);
-    this.climb = from.climb * (1 - smooth(dive * 0.5, dive * 0.5 + sink, e));
+    const level = smooth(dive * 0.9, dive * 0.9 + sink, e);
+    this.climb = from.climb * (1 - level);
+    const d = Math.min(1, e / (out ? DIVE : 5));
+    const nose = -0.62 * smooth(0, 0.7, d) * Math.min(1, from.climb * 1.5);
+    this.goal = {
+      pitch: lerp(from.pitch, nose, smooth(0, 3, e)) * (1 - smooth(0.35, 0.95, level)),
+      ahead: out ? lerp(from.ahead, 0.16, smooth(0, 1, d)) * (1 - smooth(under, under + 6, e)) : from.ahead * (1 - smooth(0, 5, e)),
+      low: out ? (0.46 * d ** 2.2 + from.low * (1 - smooth(0, 0.6, d))) * (1 - smooth(under - 2, under + 1.5, e)) : from.low * (1 - down),
+      deep: out ? down : lerp(from.deep, 1, down),
+    };
+    this.pace = 1 + 4 * smooth(0, 3, e) * (1 - level) * from.climb;
     // まだあまり離れていなければ、そのぶん早く着く
     const span = Math.max(2, RETURN * from.amount);
-    const start = dive + from.climb * 3;
+    const start = under + from.climb * 2;
     this.amount = from.amount * (1 - smooth(start, start + span, e));
     if (e >= start + span) this.onPhase('done');
+  }
+
+  /** 姿勢も速さも、急に変わらないように追いかける */
+  private follow(dt: number) {
+    const k = Math.min(1, dt * 2.4);
+    for (const key of ['pitch', 'ahead', 'low', 'deep'] as const) this.pose[key] += (this.goal[key] - this.pose[key]) * k;
+    // 途中で引き返しても、視点が急に止まらない
+    this.lift += ((this.open - this.surface) * 9 - this.lift * 6) * dt;
+    this.surface = Math.min(1, Math.max(0, this.surface + this.lift * dt));
+    if (Math.abs(this.open - this.surface) < 0.001 && Math.abs(this.lift) < 0.01) this.surface = this.open;
+    this.speed += (this.pace - this.speed) * Math.min(1, dt);
+    this.forward += this.speed * dt;
+  }
+
+  /** 前へ進んだぶん、海面のきらめきがうしろへ流れる量(px) */
+  get wake() {
+    return this.dir * this.forward * 9;
   }
 
   /** 潮を吹いてからの秒数 */
@@ -186,7 +248,7 @@ export class Voyage {
       if (alpha < 0.01) continue;
       // クジラが進むぶん、うしろへゆっくり流れていく。近くのものほど速い
       const span = W + pad * 2;
-      const flow = s.x * span - this.dir * this.time * lerp(1.5, 8, s.depth);
+      const flow = s.x * span - this.dir * this.forward * lerp(1.5, 8, s.depth);
       const x = (((flow % span) + span) % span) - pad;
       const cx = W / 2 + (x - W / 2) * open;
       // 上るときは、よその海が下へ遠ざかっていく

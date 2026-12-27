@@ -4,7 +4,7 @@ import { SWIMMERS } from './friends';
 import { Birth, BIRTH_HOLD } from './birth';
 import { Scenery } from './scenery';
 import { Roster } from './roster';
-import { Daylight, floatY } from './daylight';
+import { Daylight, floatY, whaleLine } from './daylight';
 import { School } from './school';
 import { Voyage, type VoyagePhase } from './voyage';
 import {
@@ -557,7 +557,7 @@ export class OceanEngine {
     const voyage = this.voyage;
     if (voyage) {
       voyage.update(dt);
-      this.scenery.accompany(dt, this.W, voyage.amount, voyage.leaving, voyage.pitch);
+      this.scenery.accompany(dt, this.W, voyage.amount, voyage.leaving, voyage.pose);
     } else {
       this.scenery.update(dt, this.W, this.H, this.mode === 'free');
     }
@@ -853,7 +853,7 @@ export class OceanEngine {
 
     // 奥を通り過ぎるクジラと、できたことの数だけいるアジの群れ
     voyage?.drawSeas(ctx, W, H);
-    this.scenery.draw(ctx, W, H);
+    this.scenery.draw(ctx, W, H, voyage ? whaleLine(H, voyage.surface) : undefined);
     this.school.draw(ctx, W, H);
 
     // 奥の光の粒
@@ -927,10 +927,10 @@ export class OceanEngine {
     const { ctx, W, H } = this;
     const spouts: { age: number; x: number; y: number }[] = [];
     const whale = () => {
-      const hole = this.scenery.drawAfloat(ctx, W, floatY(H), smooth(0.7, 1, voyage.surface));
+      const hole = this.scenery.drawAfloat(ctx, W, H, floatY(H), whaleLine(H, voyage.surface));
       if (hole) for (const age of voyage.breaths) spouts.push({ age, ...hole });
     };
-    this.daylight.draw(ctx, W, H, this.time, voyage.surface, whale, spouts);
+    this.daylight.draw(ctx, W, H, this.time, voyage.surface, voyage.wake, whale, spouts);
   }
 
   /** 視点が引くにつれて、いきものが小さな光に変わる */
