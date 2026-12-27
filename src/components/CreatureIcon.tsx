@@ -7,10 +7,12 @@ interface Props {
   shape: CreatureShape;
   size?: number;
   seed?: string;
+  /** 動かさずに1枚だけ描く */
+  still?: boolean;
 }
 
 /** 一覧などで使う小さな生物。その場でゆっくり動く */
-export function CreatureIcon({ kind, shape, size = 48, seed = '' }: Props) {
+export function CreatureIcon({ kind, shape, size = 48, seed = '', still = false }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export function CreatureIcon({ kind, shape, size = 48, seed = '' }: Props) {
     for (let i = 0; i < seed.length; i++) phase += seed.charCodeAt(i) * 0.37;
     let raf = 0;
     const start = performance.now();
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduce = still || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const draw = (now: number) => {
       const t = (now - start) / 1000 + phase;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -47,7 +49,7 @@ export function CreatureIcon({ kind, shape, size = 48, seed = '' }: Props) {
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [kind, shape, size, seed]);
+  }, [kind, shape, size, seed, still]);
 
   return (
     <canvas
