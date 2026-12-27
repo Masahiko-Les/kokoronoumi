@@ -20,6 +20,18 @@ export const horizonY = (H: number) => H * 0.56;
 /** クジラが浮かぶ水面の高さ */
 export const floatY = (H: number) => H * 0.72;
 
+/** 画面を上から下へ通り過ぎる、水の境目の高さ */
+export const waterline = (H: number, open: number) => lerp(-40, H + 40, open);
+
+/** クジラのいるところの水面の高さ。視点が上がりきるところで、急に止まらないようにならす */
+export function whaleLine(H: number, open: number) {
+  const a = waterline(H, open);
+  const b = floatY(H);
+  const soft = H * 0.24;
+  const h = Math.max(soft - Math.abs(a - b), 0) / soft;
+  return Math.min(a, b) - (h * h * soft) / 4;
+}
+
 export class Daylight {
   private drop: HTMLCanvasElement | null = null;
 
@@ -27,9 +39,9 @@ export class Daylight {
    * open: 水面を抜けた度合い 0..1。水の境目が画面を上から下へ通り過ぎる。
    * whale: 浮かぶクジラを描く関数。spout: 潮を吹いてからの秒数と、吹く場所
    */
-  draw(ctx: Ctx, W: number, H: number, t: number, open: number, whale: () => void, spouts: { age: number; x: number; y: number }[]) {
+  draw(ctx: Ctx, W: number, H: number, t: number, open: number, wake: number, whale: () => void, spouts: { age: number; x: number; y: number }[]) {
     if (open <= 0) return;
-    const line = lerp(-40, H + 40, open);
+    const line = waterline(H, open);
     const wave = (x: number) => line + Math.sin(x * 0.018 + t * 0.9) * 9 + Math.sin(x * 0.041 - t * 1.3) * 4;
     ctx.save();
     ctx.beginPath();
@@ -39,7 +51,7 @@ export class Daylight {
     ctx.closePath();
     ctx.clip();
     this.drawSky(ctx, W, H, t);
-    this.drawSea(ctx, W, H, t);
+    this.drawSea(ctx, W, H, t, wake);
     whale();
     for (const s of spouts) this.drawSpout(ctx, s.x, s.y, s.age, H * 0.34);
     ctx.restore();
@@ -118,7 +130,7 @@ export class Daylight {
     ctx.restore();
   }
 
-  private drawSea(ctx: Ctx, W: number, H: number, t: number) {
+  private drawSea(ctx: Ctx, W: number, H: number, t: number, wake: number) {
     const hy = horizonY(H);
     const { x, r } = this.sun(W, H);
     const sea = ctx.createLinearGradient(0, hy, 0, H);
@@ -149,10 +161,13 @@ export class Daylight {
       const w = lerp(8, 44, k);
       const gap = w * 1.25;
       const drift = Math.sin(t * 0.18 + j * 1.7) * w * 0.4;
+      // クジラと一緒に進むぶん、手前の波ほど速くうしろへ流れる
+      const pass = wake * lerp(0.06, 1.1, k) - drift;
+      const first = Math.floor(pass / gap) - 2;
       const reach = r * lerp(0.95, 0.6, k);
       const paths = [new Path2D(), new Path2D()];
-      for (let i = -1; i * gap < W + gap; i++) {
-        const cx = i * gap + noise(i + 9, j) * gap + drift;
+      for (let i = first; i * gap - pass < W + gap; i++) {
+        const cx = i * gap + noise(i + 9, j) * gap - pass;
         const half = w * (0.2 + noise(i + 5, j + 30) * 0.4);
         const lit = Math.abs(cx - x) < reach * (0.25 + noise(i + 3, j + 70) * 0.85);
         const dy = (noise(i + 7, j + 50) - 0.5) * w * 0.16 + Math.sin(t * 0.6 + i * 1.3 + j) * lerp(0.3, 1.6, k);
