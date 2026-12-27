@@ -939,7 +939,17 @@ export default function App() {
       </Sheet>
 
       <Sheet open={winning} onClose={() => setWinning(false)} label="できたこと" variant="dialog" solid>
-        <WinForm count={data.wins.length} text={winDraft} onChange={setWinDraft} onSubmit={postWin} />
+        <WinForm
+          count={data.wins.length}
+          text={winDraft}
+          onChange={setWinDraft}
+          onSubmit={postWin}
+          onOpenList={() => {
+            setWinning(false);
+            setToast(null);
+            setView({ name: 'wins' });
+          }}
+        />
       </Sheet>
 
       <Sheet open={recalling} onClose={() => setRecalling(false)} label="過去のできたこと" variant="dialog" solid>

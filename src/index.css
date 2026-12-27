@@ -895,7 +895,7 @@ button:disabled { cursor: default; }
 }
 .win-form { display: grid; gap: 14px; padding: 24px 22px 22px; max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .win-form .reflection-title { margin: 0; text-align: center; }
-.win-count { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.06em; color: var(--ink-soft); }
+.win-form .win-count { justify-self: center; min-height: 44px; margin: -6px 0 -10px; letter-spacing: 0.06em; }
 /* 開いたときに見せる、過去のできたこと */
 .past-win { display: flex; flex-direction: column; align-items: center; padding: 26px 22px 14px; text-align: center; max-height: calc(100dvh - 60px); }
 .past-win__icon { color: var(--ink-soft); line-height: 0; }
