@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { OceanEngine, type OceanMode } from './ocean/engine';
 import type { VoyagePhase } from './ocean/voyage';
 import type { TripPhase } from './ocean/guide';
-import { pickSea, type FarSea as Sea, type Resident } from './data/seas';
+import { pickSea, rememberSea, type FarSea as Sea, type Resident } from './data/seas';
 import { boundaryY, type Insets } from './ocean/layout';
 import { createInitialData, hasSeenIntro, loadData, markIntroSeen, newId, saveData } from './storage';
 import {
@@ -325,7 +325,7 @@ export default function App() {
   // ---- 亀と行く、遠くの海
   const startTrip = (at: { x: number; y: number }): boolean => {
     const sea = pickSea();
-    const going = engineRef.current?.startTrip(at, sea.residents, (phase) => {
+    const going = engineRef.current?.startTrip(at, sea, (phase) => {
       if (phase !== 'done') {
         setTrip((t) => t && { ...t, phase });
         return;
@@ -334,6 +334,7 @@ export default function App() {
       setMode('free');
     });
     if (!going) return false;
+    rememberSea(sea);
     setToast(null);
     setTrip({ sea, phase: 'going', joined: [] });
     setMode('trip');
