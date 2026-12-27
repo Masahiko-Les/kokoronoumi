@@ -308,6 +308,33 @@ const FLOOR: Record<FarSea['floor'], (ctx: Ctx, x: number, y: number, len: numbe
     ctx.fill();
     ctx.restore();
   },
+  // 茎の先に、丸い花びらをひらいたウミユリ
+  lily: (ctx, x, y, len, sway) => {
+    const tx = x + sway * 0.8;
+    const ty = y - len * 0.9;
+    ctx.save();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x, y - len * 0.5, tx, ty);
+    ctx.stroke();
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath();
+      ctx.ellipse(tx + k * 4, ty - 6 + Math.abs(k) * 1.6, 3.4, 8, k * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  },
+  // 海に沈んだ、古い神殿の細い柱。ところどころ間をあける
+  column: (ctx, x, y, len, _sway, i) => {
+    if (i % 3 === 1) return;
+    const h = len * 0.7 + 34;
+    // 縦の溝が見えるよう、細い筋を3本並べる
+    for (const k of [-1, 0, 1]) ctx.fillRect(x + k * 4 - 1.5, y - h, 3, h);
+    ctx.fillRect(x - 7, y - h - 3, 14, 3);
+    ctx.fillRect(x - 10, y - h - 8, 20, 4);
+    ctx.fillRect(x - 9, y - 8, 18, 8);
+  },
   // 寄り集まって、ゆっくり揺れるイソギンチャク
   anemone: (ctx, x, y, len, sway) => {
     for (let k = -2; k <= 2; k++) {
