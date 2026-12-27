@@ -1,6 +1,6 @@
 /**
  * 海の奥をときどき通り過ぎる、白いクジラ。
- * 心のいきものではない、ただの景色なので、淡く、ゆっくり動かす。
+ * 心のいきものではないので、淡く、ゆっくり動かす。長押しすると、ついていける。
  */
 
 interface Visitor {
@@ -24,6 +24,8 @@ export class Scenery {
   private shown = 0;
   private time = 0;
   /** クジラをいったん小さく描いておく場所。ぼかして重ねるために使う */
+  /** クジラについていくときの、視点の引き具合 0..1 */
+  private apart = 0;
   private mist: HTMLCanvasElement | null = null;
 
   /** calm が false の間(割合を選んでいるときなど)は、姿を消して新しくも現れない */
@@ -43,6 +45,30 @@ export class Scenery {
     this.wait -= dt;
     if (this.wait > 0) return;
     this.visitor = this.create(W, H);
+  }
+
+  /** クジラにふれているか。触れていれば、進む向きを返す */
+  whaleAt(x: number, y: number, W: number, H: number): 1 | -1 | null {
+    const v = this.visitor;
+    if (!v || this.shown < 0.5) return null;
+    const along = v.travel - v.length;
+    const cx = v.dir > 0 ? along : W - along;
+    return Math.hypot((x - cx) / (v.length * 0.52), (y - H * v.y) / (v.length * 0.13 + 24)) <= 1 ? v.dir : null;
+  }
+
+  /** ついていく間、クジラは画面の中ほどへ寄り、帰り道ではまた自分の道を泳いでいく */
+  accompany(dt: number, W: number, amount: number, leaving: boolean) {
+    this.time += dt;
+    this.apart = amount;
+    const v = this.visitor;
+    if (!v) return;
+    if (leaving) {
+      v.travel += v.speed * dt * (1 - amount);
+      return;
+    }
+    const step = (d: number, max: number) => Math.min(max, Math.max(-max, d * 0.3)) * Math.min(1, amount * 12) * dt;
+    v.travel += step(v.length + W / 2 - v.travel, 40);
+    v.y += step(0.38 - v.y, 0.03);
   }
 
   private create(W: number, H: number): Visitor {
@@ -65,7 +91,9 @@ export class Scenery {
     const drift = Math.sin(this.time * 0.16 + v.phase);
     ctx.save();
     ctx.translate(v.dir > 0 ? along : W - along, H * v.y + drift * H * 0.012);
-    ctx.scale(v.dir, 1);
+    // 視点が引くと、全身が見えてくる
+    const k = 1 + (Math.min(1, (W * 0.8) / v.length) - 1) * this.apart;
+    ctx.scale(v.dir * k, k);
     this.drawMistyWhale(ctx, v);
     ctx.restore();
   }
@@ -124,7 +152,7 @@ export class Scenery {
     // 光として重ねると、灰色に濁らず、水の青に白く透ける
     ctx.globalCompositeOperation = 'lighter';
     const copies = 12;
-    ctx.globalAlpha = 0.036 * this.shown;
+    ctx.globalAlpha = 0.036 * this.shown * (1 + 0.35 * this.apart);
     for (let i = 0; i < copies; i++) {
       const a = i * 2.4;
       const r = L * 0.011 * Math.sqrt((i + 0.5) / copies);
