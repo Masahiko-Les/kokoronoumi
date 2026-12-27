@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OceanEngine, type OceanMode } from './ocean/engine';
 import type { VoyagePhase } from './ocean/voyage';
+import type { TripPhase } from './ocean/guide';
+import { pickSea, type FarSea as Sea, type Resident } from './data/seas';
 import { boundaryY, type Insets } from './ocean/layout';
 import { createInitialData, hasSeenIntro, loadData, markIntroSeen, newId, saveData } from './storage';
 import {
@@ -29,6 +31,7 @@ import { PastWin } from './components/PastWin';
 import { NextStep, type NextChoice } from './components/NextStep';
 import { Reflection } from './components/Reflection';
 import { Diary, WinList, type DiaryDraft, type RecordType } from './components/Diary';
+import { FarSea } from './components/FarSea';
 import { Settings } from './components/Settings';
 import { TabBar, type Tab } from './components/TabBar';
 
@@ -104,7 +107,7 @@ interface Answering {
   later: boolean;
   open: boolean;
 }
-/** 海に「気持ちを記録」を出しておく期間。過ぎたあとは日記から答えられる */
+/** 海に「気持ちを記録」を出しておく期間。過ぎたあとは「記録」から答えられる */
 const WAIT_MS = 3 * 24 * 60 * 60 * 1000;
 const LATER_TOAST = 'あとで、左下のボタンから答えられます';
 
@@ -120,6 +123,8 @@ export default function App() {
   const [mode, setMode] = useState<OceanMode>('free');
   // クジラについていく旅が、いまどこか
   const [voyage, setVoyage] = useState<VoyagePhase>('quiet');
+  // 亀と行く遠くの海と、そこから一緒に帰るもの
+  const [trip, setTrip] = useState<{ sea: Sea; phase: TripPhase; joined: string[] } | null>(null);
   const [view, setViewState] = useState<View | null>(null);
   const [lastView, setLastView] = useState<View | null>(null);
   const setView = useCallback((v: View | null) => {
@@ -208,6 +213,7 @@ export default function App() {
   useEffect(() => {
     // 初回の案内では海だけを見せ、始まってから生物たちが現れる
     engineRef.current?.setCreatures(started ? data.creatures : []);
+    engineRef.current?.setTurtle(started);
   }, [data.creatures, started]);
   useEffect(() => {
     engineRef.current?.setSchool(started ? data.wins.length : 0, releasing.current);
@@ -318,6 +324,32 @@ export default function App() {
     const s = tap.current;
     if (s?.id === e.pointerId && Math.hypot(e.clientX - s.x, e.clientY - s.y) > TAP_SLOP) cancelHold();
   };
+  // ---- 亀と行く、遠くの海
+  const startTrip = (at: { x: number; y: number }): boolean => {
+    const sea = pickSea();
+    const going = engineRef.current?.startTrip(at, sea.residents, (phase) => {
+      if (phase !== 'done') {
+        setTrip((t) => t && { ...t, phase });
+        return;
+      }
+      setTrip(null);
+      setMode('free');
+    });
+    if (!going) return false;
+    setToast(null);
+    setTrip({ sea, phase: 'going', joined: [] });
+    setMode('trip');
+    return true;
+  };
+  const welcome = (r: Resident) => {
+    const now = new Date().toISOString();
+    const id = newId('w');
+    engineRef.current?.welcome(r.id, id);
+    const created: Creature = { id, name: r.name, kind: 'white', shape: r.shape, content: r.hint, origin: r.id, createdAt: now, updatedAt: now };
+    setData((d) => ({ ...d, creatures: [...d.creatures, created] }));
+    setTrip((t) => t && { ...t, joined: [...t.joined, r.id] });
+  };
+
   const onStageUp = (e: React.PointerEvent) => {
     cancelHold();
     const s = tap.current;
@@ -326,6 +358,8 @@ export default function App() {
     if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > TAP_SLOP || performance.now() - s.t > 600) return;
     if (view || care || confirmed) return;
     if (mode === 'free') {
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (startTrip({ x: e.clientX - rect.left, y: e.clientY - rect.top })) return;
       setMode('state');
       return;
     }
@@ -502,7 +536,7 @@ export default function App() {
     // 割合はたずねず、いきものたちが自由に泳ぐ海へ戻る
     setMode('free');
     if (feeling === 'later') setToast(LATER_TOAST);
-    else if (feeling) setToast('日記に記録しました');
+    else if (feeling) setToast('記録に残しました');
   };
 
   // ---- 気持ちの変化に、あとから答える
@@ -538,7 +572,7 @@ export default function App() {
       deleteRecord('help', answering.id);
       return;
     }
-    // 今回はやめておくときは、責めずに「まだ分からない」へ戻す。日記からは、また答えられる
+    // 今回はやめておくときは、責めずに「まだ分からない」へ戻す。「記録」からは、また答えられる
     const feeling = choice ?? (answering.later ? 'unsure' : null);
     if (!feeling) return;
     const { type, id } = answering;
@@ -547,7 +581,7 @@ export default function App() {
     setData((d) =>
       type === 'care' ? { ...d, careRecords: put(d.careRecords) } : { ...d, helpRecords: put(d.helpRecords) },
     );
-    if (choice && tab === 'sea') setToast('日記に記録しました');
+    if (choice && tab === 'sea') setToast('記録に残しました');
   };
 
   const finishHelp = (white: Creature, feeling: Feeling | null) => {
@@ -565,7 +599,7 @@ export default function App() {
     settle();
     setView(null);
     setMode('free');
-    setToast(feeling === 'later' ? LATER_TOAST : '日記に記録しました');
+    setToast(feeling === 'later' ? LATER_TOAST : '記録に残しました');
   };
 
   const closeSheet = useCallback(() => {
@@ -794,6 +828,25 @@ export default function App() {
         </button>
       )}
 
+      {mode === 'trip' && trip && (
+        <>
+          <FarSea
+            sea={trip.sea}
+            here={trip.phase === 'there'}
+            size={size}
+            insets={insets}
+            owned={new Set(data.creatures.flatMap((c) => c.origin ?? []))}
+            joined={trip.joined}
+            onWelcome={welcome}
+          />
+          {trip.phase !== 'returning' && (
+            <button className="skip-btn" onClick={() => engineRef.current?.leaveTrip()}>
+              自分の海に帰る
+            </button>
+          )}
+        </>
+      )}
+
       {tab === 'diary' && (
         <Diary
           data={data}
@@ -872,7 +925,7 @@ export default function App() {
         できたこと
       </button>
 
-      <TabBar tab={tab} visible={started && !care && !view && mode !== 'voyage'} onSelect={selectTab} />
+      <TabBar tab={tab} visible={started && !care && !view && mode !== 'voyage' && mode !== 'trip'} onSelect={selectTab} />
 
       <div className={`toast ${toast ? 'is-visible' : ''}`} role="status">
         {toast}

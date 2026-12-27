@@ -1,0 +1,278 @@
+import { drawCreature, drawTurtle } from './creatures';
+import { farSpots, type Insets } from './layout';
+import type { Resident } from '../data/seas';
+
+/**
+ * 遠くの海へ連れていってくれる亀と、その旅。
+ * 亀はほとんど動かず、景色のほうがゆっくり流れて、泳いで進んでいるように見せる。
+ */
+
+export type TripPhase = 'going' | 'there' | 'returning' | 'done';
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+type Ctx = CanvasRenderingContext2D;
+
+/** 自分の海から遠くの海までの距離。画面の幅の何倍か */
+const DISTANCE = 1.35;
+
+/** 一緒に帰るものの、亀から見た位置 */
+const BESIDE = [[-1.02, 0.06], [-0.5, 0.8], [0.45, 0.8], [-0.5, -0.86], [0.45, -0.86]];
+
+export class Turtle {
+  x = -1;
+  y = 0;
+  side: 1 | -1 = Math.random() < 0.5 ? -1 : 1;
+  private vx = 0;
+  private vy = 0;
+  private face: number = this.side;
+  private angle = 0;
+  private alpha = 0;
+  private flap = 0;
+  private time = Math.random() * 20;
+  private ty = 0;
+  size = 80;
+
+  /** goal があるときはそこへ向かい、ないときは海の端から端までゆっくり泳ぐ */
+  update(dt: number, W: number, H: number, ins: Insets, shown: boolean, goal: { x: number; y: number } | null, cruising: number) {
+    this.time += dt;
+    const top = ins.top + H * 0.2;
+    const bottom = H - ins.bottom - H * 0.3;
+    if (this.x < 0) {
+      this.x = W * (this.side > 0 ? 0.25 : 0.75);
+      this.y = this.ty = lerp(top, bottom, 0.3 + Math.random() * 0.6);
+    }
+    let wx: number;
+    let wy: number;
+    if (goal) {
+      wx = clamp((goal.x - this.x) * 0.5, -34, 34);
+      wy = clamp((goal.y - this.y) * 0.5, -34, 34);
+    } else {
+      const m = this.size * 0.6;
+      if (this.side > 0 ? this.x > W - m : this.x < m) {
+        this.side = this.side > 0 ? -1 : 1;
+        this.ty = clamp(this.y + (Math.random() - 0.5) * H * 0.3, top, bottom);
+      }
+      wx = this.side * 9;
+      wy = clamp((clamp(this.ty, top, bottom) - this.y) * 0.1, -4, 4);
+    }
+    const k = Math.min(1, dt * 1.2);
+    this.vx += (wx - this.vx) * k;
+    this.vy += (wy - this.vy) * k;
+    this.x += this.vx * dt;
+    this.y += (this.vy + Math.sin(this.time * 0.7) * 2.4) * dt;
+    this.face += clamp((this.side - this.face) * 1.6, -0.7, 0.7) * dt;
+    this.angle += (clamp(this.vy * 0.012, -0.25, 0.25) * this.face - this.angle) * Math.min(1, dt * 1.4);
+    this.flap += dt * (0.2 + 0.1 * cruising) * Math.PI * 2;
+    this.alpha += ((shown ? 1 : 0) - this.alpha) * Math.min(1, dt * (shown ? 0.9 : 2));
+  }
+
+  isNear(x: number, y: number) {
+    return this.alpha > 0.5 && Math.hypot(x - this.x, y - this.y) < Math.max(40, this.size * 0.55);
+  }
+
+  draw(ctx: Ctx, size: number) {
+    this.size = size;
+    if (this.alpha < 0.01) return;
+    // ほかのいきものと見分けられるよう、あたたかい光をまとわせる
+    const r = size * (1.02 + 0.06 * Math.sin(this.time * 0.8));
+    const g = ctx.createRadialGradient(this.x, this.y, size * 0.2, this.x, this.y, r);
+    g.addColorStop(0, `rgba(255,238,190,${0.42 * this.alpha})`);
+    g.addColorStop(1, 'rgba(255,238,190,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(this.x - r, this.y - r, r * 2, r * 2);
+    drawTurtle(ctx, {
+      x: this.x,
+      y: this.y,
+      size,
+      angle: this.angle,
+      t: this.time,
+      flapPhase: this.flap,
+      flap: 0.5,
+      kind: 'white',
+      alpha: this.alpha,
+      face: this.face,
+    });
+  }
+}
+
+interface Swimmer extends Resident {
+  slot: number;
+  phase: number;
+  /** 迎えたあと、自分の海での番号 */
+  creatureId: string | null;
+  /** 亀のそばへ寄っていく度合い */
+  joined: number;
+  x: number;
+  y: number;
+}
+
+export class Trip {
+  /** 0 で自分の海、1 で遠くの海 */
+  cam = 0;
+  phase: TripPhase = 'going';
+  readonly dir: 1 | -1;
+  private vel = 0;
+  private time = 0;
+  private swimmers: Swimmer[];
+  private onPhase: (p: TripPhase) => void;
+
+  constructor(dir: 1 | -1, residents: Resident[], onPhase: (p: TripPhase) => void) {
+    this.dir = dir;
+    this.onPhase = onPhase;
+    this.swimmers = residents.map((r, slot) => ({ ...r, slot, phase: slot * 1.9, creatureId: null, joined: 0, x: -999, y: 0 }));
+  }
+
+  /** 自分の海の景色を、横にずらす量 */
+  homeShift(W: number) {
+    return -this.dir * this.cam * W * DISTANCE;
+  }
+
+  private farShift(W: number) {
+    return this.dir * (1 - this.cam) * W * DISTANCE;
+  }
+
+  /** 亀が向く側。帰るときは、来たほうへ振り返る */
+  get side(): 1 | -1 {
+    return this.homeward ? (this.dir > 0 ? -1 : 1) : this.dir;
+  }
+
+  private get homeward() {
+    return this.phase === 'returning' || this.phase === 'done';
+  }
+
+  /** 亀の行き先。進んでいる間は中央、着いたら空いている居場所 */
+  goal(W: number, H: number, ins: Insets) {
+    const rest = farSpots(W, H, ins).spots[5];
+    if (this.phase === 'there') return rest;
+    // 着くころには下のほうにいて、いきものや名前の上を横切らないようにする
+    return { x: W * 0.5, y: lerp(H * 0.46, rest.y, smooth(this.cam)) };
+  }
+
+  get cruising() {
+    return Math.min(1, Math.abs(this.vel) * 9);
+  }
+
+  leave() {
+    if (this.homeward) return;
+    this.set('returning');
+  }
+
+  private set(p: TripPhase) {
+    this.phase = p;
+    this.onPhase(p);
+  }
+
+  /** 迎えたいきものは、亀のそばに来て、一緒に帰る */
+  welcome(residentId: string, creatureId: string) {
+    const s = this.swimmers.find((x) => x.id === residentId);
+    if (s) s.creatureId = creatureId;
+  }
+
+  get companions(): { id: string; x: number; y: number }[] {
+    return this.swimmers.flatMap((s) => (s.creatureId ? [{ id: s.creatureId, x: s.x, y: s.y }] : []));
+  }
+
+  update(dt: number, W: number, H: number, ins: Insets, turtle: Turtle) {
+    this.time += dt;
+    // 動き出しも止まるときも、途中で引き返すときも、なめらかに
+    const want = clamp(((this.homeward ? 0 : 1) - this.cam) * 0.45, -0.12, 0.12);
+    this.vel += (want - this.vel) * Math.min(1, dt * 1.8);
+    this.cam = clamp(this.cam + this.vel * dt, 0, 1);
+
+    const { spots } = farSpots(W, H, ins);
+    const shift = this.farShift(W);
+    let n = 0;
+    for (const s of this.swimmers) {
+      const at = spots[s.slot];
+      const x = at.x + Math.cos(this.time * 0.31 + s.phase) * 5 + shift;
+      const y = at.y + Math.sin(this.time * 0.47 + s.phase) * 6;
+      if (s.creatureId) {
+        s.joined = Math.min(1, s.joined + dt / 4.5);
+        // まだ迎えていないものの名前を隠さないよう、亀の横と下から順に並ぶ
+        const [ox, oy] = BESIDE[n++ % BESIDE.length];
+        const k = smooth(s.joined);
+        s.x = lerp(x, turtle.x + ox * turtle.size, k);
+        s.y = lerp(y, turtle.y + oy * turtle.size + Math.sin(this.time * 0.6 + s.phase) * 3, k);
+      } else {
+        s.x = x;
+        s.y = y;
+      }
+    }
+
+    if (this.phase === 'going' && this.cam > 0.975) this.set('there');
+    if (this.phase === 'returning' && this.cam < 0.006) this.set('done');
+  }
+
+  draw(ctx: Ctx, W: number, size: number) {
+    for (const s of this.swimmers) {
+      if (s.x < -size || s.x > W + size) continue;
+      drawCreature(ctx, s.shape, {
+        x: s.x,
+        y: s.y,
+        size,
+        angle: 0,
+        t: this.time + s.phase * 3,
+        flapPhase: this.time * 0.25 * Math.PI * 2 + s.phase,
+        flap: 0.4,
+        kind: 'white',
+        alpha: 1,
+        face: s.slot % 2 ? -1 : 1,
+      });
+    }
+  }
+
+  /** 遠くの海の色と、底でゆれる海草 */
+  drawFarSea(ctx: Ctx, W: number, H: number) {
+    const a = smooth(this.cam);
+    if (a < 0.005) return;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    for (const [pos, c] of QUIET) g.addColorStop(pos, `rgba(${c},${a})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    const shift = this.farShift(W);
+    ctx.save();
+    ctx.translate(shift, 0);
+    for (const [k, tone] of [[0, 'rgba(44,70,132,0.55)'], [1, 'rgba(22,38,88,0.75)']] as const) {
+      const floor = (x: number) => {
+        // 両端は底へ沈めて、切れ目を見せない
+        const u = clamp((x + W * 0.6) / (W * 2.2), 0, 1);
+        const rise = Math.sin(u * Math.PI);
+        return H + 6 - rise * (H * (0.135 - k * 0.05) + Math.sin(x * 0.012 + k * 2) * 8);
+      };
+      ctx.fillStyle = tone;
+      ctx.strokeStyle = tone;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 13; i++) {
+        const x = W * (-0.35 + (i / 12) * 1.7) + Math.sin(i * 7.3 + k * 3) * 14;
+        const len = (34 + 30 * Math.abs(Math.sin(i * 3.1 + k))) * (1 - k * 0.2);
+        const y = floor(x) + 6;
+        const sway = Math.sin(this.time * 0.45 + i * 0.6 + k) * 7;
+        ctx.lineWidth = 5 - k;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x - 5, y - len * 0.4, x + 6 + sway * 0.4, y - len * 0.7, x + sway, y - len);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(-W * 0.6, H + 10);
+      for (let x = -W * 0.6; x <= W * 1.6; x += 12) ctx.lineTo(x, floor(x));
+      ctx.lineTo(W * 1.6, H + 10);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+/** しずかな海の色。夜明け前のような、やわらかい青紫 */
+const QUIET: [number, string][] = [
+  [0, '176,206,238'],
+  [0.14, '116,158,214'],
+  [0.36, '72,112,182'],
+  [0.62, '46,76,146'],
+  [0.84, '30,50,110'],
+  [1, '20,34,82'],
+];

@@ -23,9 +23,11 @@ export function createInitialData(): AppData {
 /** 以前の形式で保存された生物を、今の形にそろえる */
 function upgradeCreature(c: Creature): Creature {
   const content = c.content ?? '';
+  // 亀は遠くの海への案内役になったので、亀だったいきものはアザラシの姿にする
+  const shape = (c.shape as string) === 'turtle' ? 'seal' : c.shape;
   return {
     ...c,
-    shape: SHAPE_LIST.includes(c.shape) ? c.shape : defaultShape(c.id),
+    shape: SHAPE_LIST.includes(shape) ? shape : defaultShape(c.id),
     content: isOldSampleContent(c.id, content) ? '' : content,
   };
 }
