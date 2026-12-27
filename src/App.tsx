@@ -5,8 +5,7 @@ import { boundaryY, type Insets } from './ocean/layout';
 import { createInitialData, hasSeenIntro, loadData, markIntroSeen, newId, saveData } from './storage';
 import {
   ANSWER_CHOICES,
-  CARE_CHOICES,
-  HELP_CHOICES,
+  FEELING_CHOICES,
   type AppData,
   type CareRecord,
   type Creature,
@@ -107,6 +106,7 @@ interface Answering {
 }
 /** 海に「気持ちを記録」を出しておく期間。過ぎたあとは日記から答えられる */
 const WAIT_MS = 3 * 24 * 60 * 60 * 1000;
+const LATER_TOAST = 'あとで、左下のボタンから答えられます';
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadData());
@@ -499,12 +499,20 @@ export default function App() {
     setCare(null);
     // 割合はたずねず、いきものたちが自由に泳ぐ海へ戻る
     setMode('free');
-    if (feeling === 'later') setToast('あとで、左下のボタンから答えられます');
+    if (feeling === 'later') setToast(LATER_TOAST);
     else if (feeling) setToast('日記に記録しました');
   };
 
   // ---- 気持ちの変化に、あとから答える
-  const waiting = data.careRecords.findLast((r) => r.feeling === 'later' && now - Date.parse(r.createdAt) < WAIT_MS);
+  const waits = (r: { feeling: Feeling; createdAt: string }) =>
+    r.feeling === 'later' && now - Date.parse(r.createdAt) < WAIT_MS;
+  const waitingCare = data.careRecords.findLast(waits);
+  const waitingHelp = data.helpRecords.findLast(waits);
+  // どちらもあるときは、新しいほうからたずねる
+  const waiting: Pick<Answering, 'type' | 'id'> | undefined =
+    waitingHelp && (!waitingCare || waitingHelp.createdAt > waitingCare.createdAt)
+      ? { type: 'help', id: waitingHelp.id }
+      : waitingCare && { type: 'care', id: waitingCare.id };
   const openAnswer = (type: Answering['type'], id: string) => {
     const r = (type === 'care' ? data.careRecords : data.helpRecords).find((x) => x.id === id);
     if (r) setAnswering({ type, id, later: r.feeling === 'later', open: true });
@@ -523,6 +531,11 @@ export default function App() {
   const finishAnswer = (choice: Feeling | null) => {
     closeAnswer();
     if (!answering) return;
+    // まだやっていないことをやめておくときは、力を借りた記録として残さない
+    if (!choice && answering.later && answering.type === 'help') {
+      deleteRecord('help', answering.id);
+      return;
+    }
     // 今回はやめておくときは、責めずに「まだ分からない」へ戻す。日記からは、また答えられる
     const feeling = choice ?? (answering.later ? 'unsure' : null);
     if (!feeling) return;
@@ -550,7 +563,7 @@ export default function App() {
     settle();
     setView(null);
     setMode('free');
-    setToast('日記に記録しました');
+    setToast(feeling === 'later' ? LATER_TOAST : '日記に記録しました');
   };
 
   const closeSheet = useCallback(() => {
@@ -817,7 +830,7 @@ export default function App() {
       )}
       <button
         className={`win-btn win-btn--left ${waiting && started && tab === 'sea' && mode === 'free' && !view && !care ? 'is-visible' : ''}`}
-        onClick={() => waiting && openAnswer('care', waiting.id)}
+        onClick={() => waiting && openAnswer(waiting.type, waiting.id)}
       >
         <span className="win-btn__icon">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -876,11 +889,11 @@ export default function App() {
       </Sheet>
 
       <Sheet open={helping} onClose={() => setHelping(false)} label="振り返り" variant="dialog" dismissible={false} solid>
-        {helped && <Reflection names={[shortName(helped.name)]} choices={HELP_CHOICES} onAnswer={(feeling) => finishHelp(helped, feeling)} />}
+        {helped && <Reflection names={[shortName(helped.name)]} choices={FEELING_CHOICES} onAnswer={(feeling) => finishHelp(helped, feeling)} />}
       </Sheet>
 
       <Sheet open={care?.phase === 'reflect'} onClose={() => finishCare(null)} label="振り返り" variant="dialog" dismissible={false} solid>
-        {care && <Reflection names={[care.whiteName, care.blackName]} choices={CARE_CHOICES} onAnswer={finishCare} />}
+        {care && <Reflection names={[care.whiteName, care.blackName]} choices={FEELING_CHOICES} onAnswer={finishCare} />}
       </Sheet>
 
       <Sheet open={!!answering?.open} onClose={closeAnswer} label="気持ちの変化を記録" variant="dialog" solid>

@@ -68,10 +68,8 @@ export const FEELING_LABELS: Record<Feeling, string> = {
   later: 'やってみてから答える',
 };
 
-/** 寄り添いのあとの選択肢。行動はその場では試せないので、あとからも答えられる */
-export const CARE_CHOICES: readonly Feeling[] = ['better', 'same', 'worse', 'later'];
-/** 力を借りたあとの選択肢 */
-export const HELP_CHOICES: readonly Feeling[] = ['better', 'same', 'worse', 'unsure'];
+/** 寄り添ったり、力を借りたりしたあとの選択肢。行動はその場では試せないので、あとからも答えられる */
+export const FEELING_CHOICES: readonly Feeling[] = ['better', 'same', 'worse', 'later'];
 /** あとから答えるときの選択肢 */
 export const ANSWER_CHOICES: readonly Feeling[] = ['better', 'same', 'worse'];
 

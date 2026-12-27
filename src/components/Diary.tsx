@@ -349,7 +349,7 @@ function TimelineItem({
 
       {entry.type === 'help' && (
         <p className="entry-care">
-          「{entry.help.whiteName}」の力を借りました
+          「{entry.help.whiteName}」の力を{entry.help.feeling === 'later' ? '借りてみます' : '借りました'}
           <FeelingResult feeling={entry.help.feeling} onAnswer={() => onAnswer?.('help', entry.id)} />
         </p>
       )}
