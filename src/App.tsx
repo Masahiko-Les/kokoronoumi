@@ -12,8 +12,9 @@ import {
   type Creature,
   type CreatureKind,
   type Feeling,
+  type WinRecord,
 } from './types';
-import { shortName } from './format';
+import { daysAgo, shortName } from './format';
 import { Intro } from './components/Intro';
 import { StateOverlay } from './components/StateOverlay';
 import { Sheet } from './components/Sheet';
@@ -25,6 +26,7 @@ import { SupportPage } from './components/Support';
 import { MessageForm } from './components/MessageForm';
 import { FishIcon } from './components/FishIcon';
 import { WinForm } from './components/WinForm';
+import { PastWin } from './components/PastWin';
 import { NextStep, type NextChoice } from './components/NextStep';
 import { Reflection } from './components/Reflection';
 import { Diary, WinList, type DiaryDraft, type RecordType } from './components/Diary';
@@ -42,7 +44,10 @@ type View =
 /** 割合を受け止める言葉を見せてから、どうしたいかをたずねるまでの時間 */
 const CONFIRM_MS = 2800;
 
-/** アジの群れやクジラを押し続けて、一覧が開いたり、旅が始まったりするまでの時間 */
+/** 開いてから、過去の「できたこと」を見せるまでの時間。先に海が見えるようにする */
+const RECALL_MS = 1200;
+
+/** アジの群れやクジラ、「できたこと」のボタンを押し続けて、一覧が開いたり、旅が始まったりするまでの時間 */
 const HOLD_MS = 500;
 /** これより指が動いたら、押したとは見なさない */
 const TAP_SLOP = 12;
@@ -54,7 +59,35 @@ const VOYAGE_WORDS: { phase: VoyagePhase; lines: string[] }[] = [
   { phase: 'wish', lines: ['この世界のいきものすべてが', '平和に生きられますように'] },
 ];
 
+/** 長押しで開いた画面の、指の下にあるものが、離したときに押されないようにする */
+function ignoreRelease() {
+  const swallow = (e: MouseEvent) => {
+    // キーボードからの操作は detail が 0
+    if (e.detail === 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  const stop = () => {
+    window.removeEventListener('click', swallow, true);
+    window.removeEventListener('pointerdown', stop, true);
+    window.removeEventListener('pointerup', onUp, true);
+    window.removeEventListener('pointercancel', onUp, true);
+  };
+  // 離した直後のクリックまで受け止める
+  const onUp = () => window.setTimeout(stop, 400);
+  window.addEventListener('click', swallow, true);
+  window.addEventListener('pointerdown', stop, true);
+  window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('pointercancel', onUp, true);
+}
+
 const EMPTY_DRAFT: DiaryDraft = { text: '', about: null };
+
+/** 昨日までの「できたこと」から、思い出す1つを選ぶ。まだなければ null */
+function pickPastWin(wins: WinRecord[]): WinRecord | null {
+  const past = wins.filter((w) => daysAgo(w.createdAt) >= 1);
+  return past.length ? past[Math.floor(Math.random() * past.length)] : null;
+}
 
 interface CareSession {
   blackId: string;
@@ -99,6 +132,9 @@ export default function App() {
   // 「できたこと」を書いている間。書きかけは、閉じても残しておく
   const [winning, setWinning] = useState(false);
   const [winDraft, setWinDraft] = useState('');
+  // 開いたときに1つだけ見せる、過去の「できたこと」
+  const [pastWin] = useState(() => (showIntro ? null : pickPastWin(data.wins)));
+  const [recalling, setRecalling] = useState(false);
   const releasing = useRef(false);
   // あとから気持ちの変化に答えている記録。閉じる動きの間も中身を見せるため、open を分けて持つ
   const [answering, setAnswering] = useState<Answering | null>(null);
@@ -118,6 +154,7 @@ export default function App() {
   const insetProbe = useRef<HTMLDivElement>(null);
   const engineRef = useRef<OceanEngine | null>(null);
   const hold = useRef<number | undefined>(undefined);
+  const winPress = useRef({ x: 0, y: 0 });
   const tap = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
 
   // ---- 永続化
@@ -187,6 +224,26 @@ export default function App() {
     return () => window.clearTimeout(tm);
   }, [toast]);
 
+  // 先に何かを始めていたら、邪魔をしないで出さない
+  const idle = tab === 'sea' && mode === 'free' && !view && !care && !winning && !answering?.open;
+  const recalled = useRef(false);
+  useEffect(() => {
+    if (!pastWin || recalled.current) return;
+    if (!idle) {
+      recalled.current = true;
+      return;
+    }
+    const tm = window.setTimeout(() => {
+      recalled.current = true;
+      // ちょうど海に触れていたときは、その指の続きで何も起きないようにする
+      window.clearTimeout(hold.current);
+      tap.current = null;
+      ignoreRelease();
+      setRecalling(true);
+    }, RECALL_MS);
+    return () => window.clearTimeout(tm);
+  }, [idle, pastWin]);
+
   // 開き直したときに、返事待ちの期限を見直す
   useEffect(() => {
     const onShow = () => {
@@ -224,6 +281,12 @@ export default function App() {
 
   // ---- 海へのタップ
   const cancelHold = () => window.clearTimeout(hold.current);
+  const openWins = () => {
+    ignoreRelease();
+    tap.current = null;
+    setToast(null);
+    setView({ name: 'wins' });
+  };
   const onStageDown = (e: React.PointerEvent) => {
     cancelHold();
     tap.current = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
@@ -247,11 +310,7 @@ export default function App() {
       }, HOLD_MS);
       return;
     }
-    hold.current = window.setTimeout(() => {
-      tap.current = null;
-      setToast(null);
-      setView({ name: 'wins' });
-    }, HOLD_MS);
+    hold.current = window.setTimeout(openWins, HOLD_MS);
   };
   const onStageMove = (e: React.PointerEvent) => {
     const s = tap.current;
@@ -275,6 +334,16 @@ export default function App() {
       if (y < lineY - 20) setView({ name: 'list', kind: 'white' });
       else if (y > lineY + 20) setView({ name: 'list', kind: 'black' });
     }
+  };
+
+  // ---- 「できたこと」のボタン。短く押すと書く画面、長押しで一覧
+  const onWinDown = (e: React.PointerEvent) => {
+    cancelHold();
+    winPress.current = { x: e.clientX, y: e.clientY };
+    hold.current = window.setTimeout(openWins, HOLD_MS);
+  };
+  const onWinMove = (e: React.PointerEvent) => {
+    if (Math.hypot(e.clientX - winPress.current.x, e.clientY - winPress.current.y) > TAP_SLOP) cancelHold();
   };
 
   // ---- 境界線
@@ -760,6 +829,12 @@ export default function App() {
 
       <button
         className={`win-btn ${started && tab === 'sea' && mode === 'free' && !view && !care ? 'is-visible' : ''}`}
+        onPointerDown={onWinDown}
+        onPointerMove={onWinMove}
+        onPointerUp={cancelHold}
+        onPointerLeave={cancelHold}
+        onPointerCancel={cancelHold}
+        onContextMenu={(e) => e.preventDefault()}
         onClick={() => setWinning(true)}
       >
         <span className="win-btn__icon">
@@ -785,6 +860,10 @@ export default function App() {
 
       <Sheet open={winning} onClose={() => setWinning(false)} label="できたこと" variant="dialog" solid>
         <WinForm count={data.wins.length} text={winDraft} onChange={setWinDraft} onSubmit={postWin} />
+      </Sheet>
+
+      <Sheet open={recalling} onClose={() => setRecalling(false)} label="過去のできたこと" variant="dialog" solid>
+        {pastWin && <PastWin win={pastWin} onClose={() => setRecalling(false)} />}
       </Sheet>
 
       <Sheet open={choosing} onClose={closeNext} label="いま、どうしたいですか" variant="dialog">
