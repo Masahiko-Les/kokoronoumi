@@ -8,7 +8,7 @@ import { Daylight, floatY, whaleLine } from './daylight';
 import { School } from './school';
 import { Voyage, type VoyagePhase } from './voyage';
 import { Trip, Turtle, type TripPhase } from './guide';
-import type { Resident } from '../data/seas';
+import type { FarSea } from '../data/seas';
 import {
   boundaryY,
   farSpots,
@@ -309,9 +309,9 @@ export class OceanEngine {
   }
 
   /** 亀にふれていたら、遠くの海へ向かう */
-  startTrip(at: { x: number; y: number }, residents: Resident[], onPhase: (p: TripPhase) => void): boolean {
+  startTrip(at: { x: number; y: number }, sea: FarSea, onPhase: (p: TripPhase) => void): boolean {
     if (this.mode !== 'free' || !this.turtleOn || this.birth || !this.turtle.isNear(at.x, at.y)) return false;
-    this.trip = new Trip(this.turtle.side, residents, onPhase);
+    this.trip = new Trip(this.turtle.side, sea, onPhase);
     this.mode = 'trip';
     return true;
   }

@@ -9,7 +9,7 @@ export function createInitialData(): AppData {
   return {
     version: 1,
     creatures: createSeedCreatures(),
-    white: 68,
+    white: 70,
     whiteUpdatedAt: null,
     stateRecords: [],
     careRecords: [],

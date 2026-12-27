@@ -1,6 +1,6 @@
 import { drawCreature, drawTurtle } from './creatures';
 import { farSpots, type Insets } from './layout';
-import type { Resident } from '../data/seas';
+import type { FarSea, Resident } from '../data/seas';
 
 /**
  * 遠くの海へ連れていってくれる亀と、その旅。
@@ -117,11 +117,13 @@ export class Trip {
   private time = 0;
   private swimmers: Swimmer[];
   private onPhase: (p: TripPhase) => void;
+  private sea: FarSea;
 
-  constructor(dir: 1 | -1, residents: Resident[], onPhase: (p: TripPhase) => void) {
+  constructor(dir: 1 | -1, sea: FarSea, onPhase: (p: TripPhase) => void) {
     this.dir = dir;
+    this.sea = sea;
     this.onPhase = onPhase;
-    this.swimmers = residents.map((r, slot) => ({ ...r, slot, phase: slot * 1.9, creatureId: null, joined: 0, x: -999, y: 0 }));
+    this.swimmers = sea.residents.map((r, slot) => ({ ...r, slot, phase: slot * 1.9, creatureId: null, joined: 0, x: -999, y: 0 }));
   }
 
   /** 自分の海の景色を、横にずらす量 */
@@ -223,19 +225,20 @@ export class Trip {
     }
   }
 
-  /** 遠くの海の色と、底でゆれる海草 */
+  /** 遠くの海の色と、海の底 */
   drawFarSea(ctx: Ctx, W: number, H: number) {
     const a = smooth(this.cam);
     if (a < 0.005) return;
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    for (const [pos, c] of QUIET) g.addColorStop(pos, `rgba(${c},${a})`);
+    this.sea.colors.forEach((c, i) => g.addColorStop(STOPS[i], `rgba(${c},${a})`));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
     const shift = this.farShift(W);
     ctx.save();
     ctx.translate(shift, 0);
-    for (const [k, tone] of [[0, 'rgba(44,70,132,0.55)'], [1, 'rgba(22,38,88,0.75)']] as const) {
+    for (const k of [0, 1] as const) {
+      const tone = `rgba(${this.sea.tones[k]},${k ? 0.75 : 0.55})`;
       const floor = (x: number) => {
         // 両端は底へ沈めて、切れ目を見せない
         const u = clamp((x + W * 0.6) / (W * 2.2), 0, 1);
@@ -251,10 +254,7 @@ export class Trip {
         const y = floor(x) + 6;
         const sway = Math.sin(this.time * 0.45 + i * 0.6 + k) * 7;
         ctx.lineWidth = 5 - k;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.bezierCurveTo(x - 5, y - len * 0.4, x + 6 + sway * 0.4, y - len * 0.7, x + sway, y - len);
-        ctx.stroke();
+        FLOOR[this.sea.floor](ctx, x, y, len, sway, i);
       }
       ctx.beginPath();
       ctx.moveTo(-W * 0.6, H + 10);
@@ -267,12 +267,55 @@ export class Trip {
   }
 }
 
-/** しずかな海の色。夜明け前のような、やわらかい青紫 */
-const QUIET: [number, string][] = [
-  [0, '176,206,238'],
-  [0.14, '116,158,214'],
-  [0.36, '72,112,182'],
-  [0.62, '46,76,146'],
-  [0.84, '30,50,110'],
-  [1, '20,34,82'],
-];
+/** 遠くの海の色を置く位置 */
+const STOPS = [0, 0.14, 0.36, 0.62, 0.84, 1];
+
+/** 海の底にあるものを1つ描く。(x, y) は根もと、i は並びの番号 */
+const FLOOR: Record<FarSea['floor'], (ctx: Ctx, x: number, y: number, len: number, sway: number, i: number) => void> = {
+  weed: (ctx, x, y, len, sway) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x - 5, y - len * 0.4, x + 6 + sway * 0.4, y - len * 0.7, x + sway, y - len);
+    ctx.stroke();
+  },
+  // 枝分かれしたサンゴ。揺れない
+  coral: (ctx, x, y, len, _sway, i) => {
+    const flip = i % 2 ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - len * 0.8);
+    for (const [from, side, up] of [[0.25, 1, 0.62], [0.42, -1, 0.72], [0.55, 1, 0.9]]) {
+      ctx.moveTo(x, y - len * from);
+      ctx.quadraticCurveTo(x + side * flip * len * 0.28, y - len * (from + 0.04), x + side * flip * len * 0.3, y - len * up);
+    }
+    ctx.stroke();
+  },
+  // 底に置かれた、扇の形の貝
+  shell: (ctx, x, y, len, _sway, i) => {
+    const r = len * 0.36;
+    ctx.save();
+    ctx.translate(x, y - 5);
+    ctx.rotate(Math.sin(i * 2.4) * 0.35);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let k = 0; k <= 5; k++) {
+      const a = -Math.PI * (0.92 - (k / 5) * 0.84);
+      const b = a - (Math.PI * 0.84) / 10;
+      if (k) ctx.quadraticCurveTo(Math.cos(b) * r * 1.22, Math.sin(b) * r * 1.22, Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  },
+  // 寄り集まって、ゆっくり揺れるイソギンチャク
+  anemone: (ctx, x, y, len, sway) => {
+    for (let k = -2; k <= 2; k++) {
+      const h = len * (0.62 - Math.abs(k) * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(x + k * 4, y);
+      ctx.quadraticCurveTo(x + k * 6, y - h * 0.6, x + k * 8 + sway * 0.6, y - h);
+      ctx.stroke();
+    }
+  },
+};
