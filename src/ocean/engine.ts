@@ -308,12 +308,22 @@ export class OceanEngine {
     this.turtleOn = on;
   }
 
-  /** 亀にふれていたら、遠くの海へ向かう */
-  startTrip(at: { x: number; y: number }, sea: FarSea, onPhase: (p: TripPhase) => void): boolean {
-    if (this.mode !== 'free' || !this.turtleOn || this.birth || !this.turtle.isNear(at.x, at.y)) return false;
+  /** 亀にふれているか */
+  touchesTurtle(x: number, y: number) {
+    return this.mode === 'free' && this.turtleOn && !this.birth && this.turtle.isNear(x, y);
+  }
+
+  /** 亀と、遠くの海へ向かう */
+  startTrip(sea: FarSea, onPhase: (p: TripPhase) => void): boolean {
+    if (this.mode !== 'free' || !this.turtleOn || this.birth) return false;
     this.trip = new Trip(this.turtle.side, sea, onPhase);
     this.mode = 'trip';
     return true;
+  }
+
+  /** 今いる遠くの海から、次の海へ */
+  moveOn(sea: FarSea) {
+    this.trip?.moveOn(sea);
   }
 
   leaveTrip() {
@@ -615,9 +625,9 @@ export class OceanEngine {
     const turtleShown = this.turtleOn && (this.mode === 'free' || !!trip) && !this.birth?.holding;
     if (trip) {
       this.turtle.side = trip.side;
-      const before = trip.cam;
+      const before = trip.travelled;
       trip.update(dt, this.W, this.H, this.insets, this.turtle);
-      this.pan += -trip.dir * (trip.cam - before) * this.W;
+      this.pan += -trip.dir * (trip.travelled - before) * this.W;
     }
     this.turtle.update(dt, this.W, this.H, this.insets, turtleShown, trip ? trip.goal(this.W, this.H, this.insets) : null, trip?.cruising ?? 0);
     const t = this.time;

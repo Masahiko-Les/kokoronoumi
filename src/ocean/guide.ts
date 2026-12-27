@@ -1,5 +1,5 @@
 import { drawCreature, drawTurtle } from './creatures';
-import { farSpots, type Insets } from './layout';
+import { farSpots, secretSpots, type Insets } from './layout';
 import type { FarSea, Resident } from '../data/seas';
 
 /**
@@ -7,7 +7,7 @@ import type { FarSea, Resident } from '../data/seas';
  * 亀はほとんど動かず、景色のほうがゆっくり流れて、泳いで進んでいるように見せる。
  */
 
-export type TripPhase = 'going' | 'there' | 'returning' | 'done';
+export type TripPhase = 'going' | 'there' | 'moving' | 'returning' | 'done';
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -108,10 +108,17 @@ interface Swimmer extends Resident {
   y: number;
 }
 
+const arrive = (sea: FarSea): Swimmer[] =>
+  sea.residents.map((r, slot) => ({ ...r, slot, phase: slot * 1.9, creatureId: null, joined: 0, x: -999, y: 0 }));
+
 export class Trip {
   /** 0 で自分の海、1 で遠くの海 */
   cam = 0;
   phase: TripPhase = 'going';
+  /** 遠くの海から次の海へ移る進み具合。1 で着いている */
+  private hop = 1;
+  private hopVel = 0;
+  private from: { sea: FarSea; swimmers: Swimmer[] } | null = null;
   readonly dir: 1 | -1;
   private vel = 0;
   private time = 0;
@@ -123,7 +130,23 @@ export class Trip {
     this.dir = dir;
     this.sea = sea;
     this.onPhase = onPhase;
-    this.swimmers = sea.residents.map((r, slot) => ({ ...r, slot, phase: slot * 1.9, creatureId: null, joined: 0, x: -999, y: 0 }));
+    this.swimmers = arrive(sea);
+  }
+
+  /** 着いた海から、同じ向きにある次の海へ */
+  moveOn(sea: FarSea) {
+    if (this.phase !== 'there') return;
+    this.from = { sea: this.sea, swimmers: this.swimmers };
+    this.sea = sea;
+    this.swimmers = arrive(sea);
+    this.hop = 0;
+    this.hopVel = 0;
+    this.set('moving');
+  }
+
+  /** 自分の海を出てから、進んだ量 */
+  get travelled() {
+    return this.cam + (this.from ? this.hop : 0);
   }
 
   /** 自分の海の景色を、横にずらす量 */
@@ -132,7 +155,7 @@ export class Trip {
   }
 
   private farShift(W: number) {
-    return this.dir * (1 - this.cam) * W * DISTANCE;
+    return this.dir * (2 - this.cam - this.hop) * W * DISTANCE;
   }
 
   /** 亀が向く側。帰るときは、来たほうへ振り返る */
@@ -146,14 +169,14 @@ export class Trip {
 
   /** 亀の行き先。進んでいる間は中央、着いたら空いている居場所 */
   goal(W: number, H: number, ins: Insets) {
-    const rest = farSpots(W, H, ins).spots[5];
-    if (this.phase === 'there') return rest;
+    const rest = this.sea.secret ? secretSpots(W, H, ins, this.dir).turtle : farSpots(W, H, ins).spots[5];
+    if (this.phase === 'there' || this.phase === 'moving') return rest;
     // 着くころには下のほうにいて、いきものや名前の上を横切らないようにする
     return { x: W * 0.5, y: lerp(H * 0.46, rest.y, smooth(this.cam)) };
   }
 
   get cruising() {
-    return Math.min(1, Math.abs(this.vel) * 9);
+    return Math.min(1, Math.abs(this.vel + this.hopVel) * 9);
   }
 
   leave() {
@@ -183,32 +206,46 @@ export class Trip {
     this.vel += (want - this.vel) * Math.min(1, dt * 1.8);
     this.cam = clamp(this.cam + this.vel * dt, 0, 1);
 
-    const { spots } = farSpots(W, H, ins);
+    if (this.from) {
+      this.hopVel += (clamp((1 - this.hop) * 0.5, 0, 0.17) - this.hopVel) * Math.min(1, dt * 1.8);
+      this.hop = Math.min(1, this.hop + this.hopVel * dt);
+      for (const s of this.from.swimmers) this.place(s, W, H, ins, this.farShift(W) - this.dir * W * DISTANCE);
+      // 見えないほどわずかな残りは、着いてから詰める
+      if (this.hop > 0.999) {
+        this.hop = 1;
+        this.hopVel = 0;
+        this.from = null;
+      }
+    }
+
     const shift = this.farShift(W);
     let n = 0;
     for (const s of this.swimmers) {
-      const at = spots[s.slot];
-      const x = at.x + Math.cos(this.time * 0.31 + s.phase) * 5 + shift;
-      const y = at.y + Math.sin(this.time * 0.47 + s.phase) * 6;
+      this.place(s, W, H, ins, shift);
       if (s.creatureId) {
         s.joined = Math.min(1, s.joined + dt / 4.5);
         // まだ迎えていないものの名前を隠さないよう、亀の横と下から順に並ぶ
         const [ox, oy] = BESIDE[n++ % BESIDE.length];
         const k = smooth(s.joined);
-        s.x = lerp(x, turtle.x + ox * turtle.size, k);
-        s.y = lerp(y, turtle.y + oy * turtle.size + Math.sin(this.time * 0.6 + s.phase) * 3, k);
-      } else {
-        s.x = x;
-        s.y = y;
+        s.x = lerp(s.x, turtle.x + ox * turtle.size, k);
+        s.y = lerp(s.y, turtle.y + oy * turtle.size + Math.sin(this.time * 0.6 + s.phase) * 3, k);
       }
     }
 
     if (this.phase === 'going' && this.cam > 0.975) this.set('there');
+    if (this.phase === 'moving' && this.hop > 0.975) this.set('there');
     if (this.phase === 'returning' && this.cam < 0.006) this.set('done');
   }
 
+  /** その海での居場所。その場でゆっくりゆれる */
+  private place(s: Swimmer, W: number, H: number, ins: Insets, shift: number) {
+    const at = s.kind === 'black' ? secretSpots(W, H, ins, this.dir).other : farSpots(W, H, ins).spots[s.slot];
+    s.x = at.x + Math.cos(this.time * 0.31 + s.phase) * 5 + shift;
+    s.y = at.y + Math.sin(this.time * 0.47 + s.phase) * 6;
+  }
+
   draw(ctx: Ctx, W: number, size: number) {
-    for (const s of this.swimmers) {
+    for (const s of [...(this.from?.swimmers ?? []), ...this.swimmers]) {
       if (s.x < -size || s.x > W + size) continue;
       drawCreature(ctx, s.shape, {
         x: s.x,
@@ -218,9 +255,9 @@ export class Trip {
         t: this.time + s.phase * 3,
         flapPhase: this.time * 0.25 * Math.PI * 2 + s.phase,
         flap: 0.4,
-        kind: 'white',
+        kind: s.kind ?? 'white',
         alpha: 1,
-        face: s.slot % 2 ? -1 : 1,
+        face: s.kind === 'black' ? (this.dir > 0 ? -1 : 1) : s.slot % 2 ? -1 : 1,
       });
     }
   }
@@ -229,16 +266,27 @@ export class Trip {
   drawFarSea(ctx: Ctx, W: number, H: number) {
     const a = smooth(this.cam);
     if (a < 0.005) return;
+    const { from } = this;
+    if (from) this.drawWater(ctx, W, H, from.sea, a);
+    this.drawWater(ctx, W, H, this.sea, from ? a * smooth(this.hop) : a);
+    const shift = this.farShift(W);
+    if (from) this.drawFloor(ctx, W, H, from.sea, shift - this.dir * W * DISTANCE);
+    this.drawFloor(ctx, W, H, this.sea, shift);
+  }
+
+  private drawWater(ctx: Ctx, W: number, H: number, sea: FarSea, a: number) {
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    this.sea.colors.forEach((c, i) => g.addColorStop(STOPS[i], `rgba(${c},${a})`));
+    sea.colors.forEach((c, i) => g.addColorStop(STOPS[i], `rgba(${c},${a})`));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
+  }
 
-    const shift = this.farShift(W);
+  private drawFloor(ctx: Ctx, W: number, H: number, sea: FarSea, shift: number) {
+    if (Math.abs(shift) > W * 1.7) return;
     ctx.save();
     ctx.translate(shift, 0);
     for (const k of [0, 1] as const) {
-      const tone = `rgba(${this.sea.tones[k]},${k ? 0.75 : 0.55})`;
+      const tone = `rgba(${sea.tones[k]},${k ? 0.75 : 0.55})`;
       const floor = (x: number) => {
         // 両端は底へ沈めて、切れ目を見せない
         const u = clamp((x + W * 0.6) / (W * 2.2), 0, 1);
@@ -254,7 +302,7 @@ export class Trip {
         const y = floor(x) + 6;
         const sway = Math.sin(this.time * 0.45 + i * 0.6 + k) * 7;
         ctx.lineWidth = 5 - k;
-        FLOOR[this.sea.floor](ctx, x, y, len, sway, i);
+        FLOOR[sea.floor](ctx, x, y, len, sway, i);
       }
       ctx.beginPath();
       ctx.moveTo(-W * 0.6, H + 10);
