@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { CloseIcon } from './CreatureList';
 import { EaseChart } from './EaseChart';
+import { EaseFull } from './EaseFull';
 import { RecentRelief } from './RecentRelief';
 import { FishIcon } from './FishIcon';
 import { formatDay, formatTime, shortName } from '../format';
@@ -51,6 +52,7 @@ const MAX_LENGTH = 5000;
 /** 書いたこと・心の状態・寄り添いを、新しい順に並べたタイムライン */
 export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, onAnswer }: Props) {
   const [picking, setPicking] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const { diary, wins, stateRecords, careRecords, helpRecords } = data;
 
   const entries = useMemo<Entry[]>(
@@ -70,7 +72,7 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, on
       <div className="screen-scroll">
         <h1 className="screen-title">日記</h1>
 
-        <EaseChart records={stateRecords} />
+        <EaseChart records={stateRecords} onOpen={() => setExpanded(true)} />
         <RecentRelief data={data} />
 
         <form
@@ -133,6 +135,7 @@ export function Diary({ data, draft, onDraftChange, onPost, onEdit, onDelete, on
 
         <Timeline entries={entries} onEdit={onEdit} onDelete={onDelete} onAnswer={onAnswer} />
       </div>
+      {expanded && <EaseFull data={data} onClose={() => setExpanded(false)} />}
     </main>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { StateRecord } from '../types';
 import { formatMonthDay, formatTime } from '../format';
 
@@ -9,13 +9,12 @@ const RIGHT = 12;
 const TOP = 8;
 const BOTTOM = 20;
 /** いちばん新しい記録から、さかのぼって見せる期間 */
-const SPAN = 30 * 24 * 60 * 60 * 1000;
+export const SPAN = 30 * 24 * 60 * 60 * 1000;
 /** これより多いときは、最後の1つだけに印をつける */
 const MAX_DOTS = 14;
 
-/** 生きやすさの移り変わり。横が時間、縦が割合。なぞると、そのときの値が右上に出る */
-export function EaseChart({ records }: { records: StateRecord[] }) {
-  const [picked, setPicked] = useState<number | null>(null);
+/** 生きやすさの移り変わり。横が時間、縦が割合。押すと、画面いっぱいに広がる */
+export function EaseChart({ records, onOpen }: { records: StateRecord[]; onOpen: () => void }) {
   const points = useMemo(() => {
     const all = records
       .map((r) => ({ at: r.recordedAt, t: Date.parse(r.recordedAt), white: r.white }))
@@ -34,39 +33,29 @@ export function EaseChart({ records }: { records: StateRecord[] }) {
   if (points.length === 0) return null;
   const first = points[0];
   const last = points[points.length - 1];
-  const current = (picked !== null && points[picked]) || last;
   const sameDay = formatMonthDay(first.at) === formatMonthDay(last.at);
   const label = sameDay ? formatTime : formatMonthDay;
-  const pick = (e: React.PointerEvent<SVGSVGElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * W;
-    let near = 0;
-    points.forEach((p, i) => {
-      if (Math.abs(p.x - x) < Math.abs(points[near].x - x)) near = i;
-    });
-    setPicked(near);
-  };
 
   return (
-    <section className="ease">
+    <button className="ease" onClick={onOpen} aria-haspopup="dialog">
       <div className="ease-head">
-        <h2>生きやすさ</h2>
+        <h2>
+          生きやすさ
+          <svg className="ease-expand" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </h2>
         <p>
-          <time dateTime={current.at}>
-            {formatMonthDay(current.at)} {formatTime(current.at)}
+          <time dateTime={last.at}>
+            {formatMonthDay(last.at)} {formatTime(last.at)}
           </time>
-          <b>{current.white}%</b>
+          <b>{last.white}%</b>
         </p>
       </div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
         aria-label={`生きやすさの移り変わり。${formatMonthDay(first.at)}は${first.white}%、${formatMonthDay(last.at)}は${last.white}%`}
-        onPointerDown={pick}
-        onPointerMove={pick}
-        onPointerUp={(e) => e.pointerType !== 'mouse' && setPicked(null)}
-        onPointerLeave={() => setPicked(null)}
-        onPointerCancel={() => setPicked(null)}
       >
         {[0, 50, 100].map((v) => (
           <g key={v}>
@@ -90,12 +79,11 @@ export function EaseChart({ records }: { records: StateRecord[] }) {
             {formatMonthDay(first.at)}
           </text>
         )}
-        {picked !== null && <line className="ease-cross" x1={current.x} x2={current.x} y1={TOP} y2={H - BOTTOM} />}
         <polyline className="ease-line" points={points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')} />
         {points.length <= MAX_DOTS && points.map((p, i) => <circle key={i} className="ease-dot" cx={p.x} cy={p.y} r="2.2" />)}
-        <circle className="ease-dot ease-dot--current" cx={current.x} cy={current.y} r="4" />
+        <circle className="ease-dot ease-dot--current" cx={last.x} cy={last.y} r="4" />
       </svg>
-    </section>
+    </button>
   );
 }
 
