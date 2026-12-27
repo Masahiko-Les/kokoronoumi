@@ -70,6 +70,36 @@ export function CreatureDetail({
   const isBlack = creature.kind === 'black';
   const reliefs = isBlack ? summarizeReliefs(cares).slice(0, SHOWN_RELIEFS) : [];
 
+  // 白のいきものでは、することが先に目に入るよう、いちばん下に置く
+  const manage = (
+    <>
+      <p className="detail-meta">
+        作成 {formatDateTime(creature.createdAt)}
+        <br />
+        更新 {formatDateTime(creature.updatedAt)}
+      </p>
+      <div className="detail-actions">
+        <button className="ghost-btn" onClick={onEdit}>
+          編集
+        </button>
+        {confirming ? (
+          <>
+            <button className="ghost-btn ghost-btn--danger" onClick={onDelete}>
+              手放す（削除）
+            </button>
+            <button className="ghost-btn" onClick={() => setConfirming(false)}>
+              やめる
+            </button>
+          </>
+        ) : (
+          <button className="ghost-btn" onClick={() => setConfirming(true)}>
+            削除
+          </button>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <div className="panel">
       <div className="panel-head">
@@ -116,40 +146,24 @@ export function CreatureDetail({
             </section>
           )}
           {creature.content && <p className="detail-content">{creature.content}</p>}
-          <p className="detail-meta">
-            作成 {formatDateTime(creature.createdAt)}
-            <br />
-            更新 {formatDateTime(creature.updatedAt)}
-          </p>
-          <div className="detail-actions">
-            <button className="ghost-btn" onClick={onEdit}>
-              編集
-            </button>
-            {confirming ? (
-              <>
-                <button className="ghost-btn ghost-btn--danger" onClick={onDelete}>
-                  手放す（削除）
-                </button>
-                <button className="ghost-btn" onClick={() => setConfirming(false)}>
-                  やめる
-                </button>
-              </>
-            ) : (
-              <button className="ghost-btn" onClick={() => setConfirming(true)}>
-                削除
-              </button>
-            )}
-          </div>
+          {isBlack && manage}
         </div>
 
         {!isBlack && (
           <section className="help-section">
+            <p className="help-guide">
+              <span className="nowrap">やってみたり、</span>
+              <wbr />
+              <span className="nowrap">心に思い浮かべたりしたら、</span>
+              <wbr />
+              <span className="nowrap">押してください。</span>
+              <br />
+              あとからでも大丈夫です。
+            </p>
             <button className="primary-btn" onClick={onHelped}>
               このいきものの力を借りた
             </button>
-            {helps.length === 0 ? (
-              <p className="help-note">やってみたり、言葉を思い出したりしたときに押すと、日記に残ります。</p>
-            ) : (
+            {helps.length > 0 && (
               <>
                 <p className="help-note">
                   <span className="nowrap">これまでに{helps.length}回、力を借りました。</span>
@@ -176,6 +190,7 @@ export function CreatureDetail({
             )}
           </section>
         )}
+        {!isBlack && <div className="detail-manage">{manage}</div>}
 
         {isBlack && (
           <section className="care-section">

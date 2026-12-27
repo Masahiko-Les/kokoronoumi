@@ -55,9 +55,15 @@ export function CreatureList({ kind, creatures, selectedBlackId, onKindChange, o
       </div>
 
       <p className="panel-lead">
-        {kind === 'white'
-          ? 'あなたの生きやすさを支えてくれるいきものたち。'
-          : '今、いちばん生きづらさにつながっているいきものを選んでみてください。'}
+        {kind === 'white' ? (
+          <>
+            あなたの生きやすさを支えてくれるいきものたち。
+            <br />
+            今、力を借りたいいきものを1つ選んでみてください。
+          </>
+        ) : (
+          '今、いちばん生きづらさにつながっているいきものを選んでみてください。'
+        )}
       </p>
 
       <div className="panel-scroll">
