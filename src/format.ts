@@ -26,6 +26,14 @@ export function formatTime(iso: string): string {
   return Number.isNaN(d.getTime()) ? '—' : TIME.format(d);
 }
 
+/** 今日から数えて何日前か。時刻ではなく、日付が変わった回数で数える */
+export function daysAgo(iso: string): number {
+  const d = new Date(iso);
+  const now = new Date();
+  const day = (x: Date) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
+  return Math.round((day(now) - day(d)) / 86400000);
+}
+
 const SHORT_LENGTH = 60;
 
 /** 長い文章のいきものを、記録や見出しの中で呼ぶための短い名前。書き出しの1行だけを使う */

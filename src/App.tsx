@@ -12,8 +12,9 @@ import {
   type Creature,
   type CreatureKind,
   type Feeling,
+  type WinRecord,
 } from './types';
-import { shortName } from './format';
+import { daysAgo, shortName } from './format';
 import { Intro } from './components/Intro';
 import { StateOverlay } from './components/StateOverlay';
 import { Sheet } from './components/Sheet';
@@ -25,6 +26,7 @@ import { SupportPage } from './components/Support';
 import { MessageForm } from './components/MessageForm';
 import { FishIcon } from './components/FishIcon';
 import { WinForm } from './components/WinForm';
+import { PastWin } from './components/PastWin';
 import { NextStep, type NextChoice } from './components/NextStep';
 import { Reflection } from './components/Reflection';
 import { Diary, WinList, type DiaryDraft, type RecordType } from './components/Diary';
@@ -41,6 +43,9 @@ type View =
 
 /** 割合を受け止める言葉を見せてから、どうしたいかをたずねるまでの時間 */
 const CONFIRM_MS = 2800;
+
+/** 開いてから、過去の「できたこと」を見せるまでの時間。先に海が見えるようにする */
+const RECALL_MS = 1200;
 
 /** アジの群れやクジラ、「できたこと」のボタンを押し続けて、一覧が開いたり、旅が始まったりするまでの時間 */
 const HOLD_MS = 500;
@@ -77,6 +82,12 @@ function ignoreRelease() {
 }
 
 const EMPTY_DRAFT: DiaryDraft = { text: '', about: null };
+
+/** 昨日までの「できたこと」から、思い出す1つを選ぶ。まだなければ null */
+function pickPastWin(wins: WinRecord[]): WinRecord | null {
+  const past = wins.filter((w) => daysAgo(w.createdAt) >= 1);
+  return past.length ? past[Math.floor(Math.random() * past.length)] : null;
+}
 
 interface CareSession {
   blackId: string;
@@ -121,6 +132,9 @@ export default function App() {
   // 「できたこと」を書いている間。書きかけは、閉じても残しておく
   const [winning, setWinning] = useState(false);
   const [winDraft, setWinDraft] = useState('');
+  // 開いたときに1つだけ見せる、過去の「できたこと」
+  const [pastWin] = useState(() => (showIntro ? null : pickPastWin(data.wins)));
+  const [recalling, setRecalling] = useState(false);
   const releasing = useRef(false);
   // あとから気持ちの変化に答えている記録。閉じる動きの間も中身を見せるため、open を分けて持つ
   const [answering, setAnswering] = useState<Answering | null>(null);
@@ -209,6 +223,26 @@ export default function App() {
     const tm = window.setTimeout(() => setToast(null), 5200);
     return () => window.clearTimeout(tm);
   }, [toast]);
+
+  // 先に何かを始めていたら、邪魔をしないで出さない
+  const idle = tab === 'sea' && mode === 'free' && !view && !care && !winning && !answering?.open;
+  const recalled = useRef(false);
+  useEffect(() => {
+    if (!pastWin || recalled.current) return;
+    if (!idle) {
+      recalled.current = true;
+      return;
+    }
+    const tm = window.setTimeout(() => {
+      recalled.current = true;
+      // ちょうど海に触れていたときは、その指の続きで何も起きないようにする
+      window.clearTimeout(hold.current);
+      tap.current = null;
+      ignoreRelease();
+      setRecalling(true);
+    }, RECALL_MS);
+    return () => window.clearTimeout(tm);
+  }, [idle, pastWin]);
 
   // 開き直したときに、返事待ちの期限を見直す
   useEffect(() => {
@@ -826,6 +860,10 @@ export default function App() {
 
       <Sheet open={winning} onClose={() => setWinning(false)} label="できたこと" variant="dialog" solid>
         <WinForm count={data.wins.length} text={winDraft} onChange={setWinDraft} onSubmit={postWin} />
+      </Sheet>
+
+      <Sheet open={recalling} onClose={() => setRecalling(false)} label="過去のできたこと" variant="dialog" solid>
+        {pastWin && <PastWin win={pastWin} onClose={() => setRecalling(false)} />}
       </Sheet>
 
       <Sheet open={choosing} onClose={closeNext} label="いま、どうしたいですか" variant="dialog">
