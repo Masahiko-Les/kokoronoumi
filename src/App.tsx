@@ -30,7 +30,7 @@ import { WinForm } from './components/WinForm';
 import { PastWin } from './components/PastWin';
 import { NextStep, type NextChoice } from './components/NextStep';
 import { Reflection } from './components/Reflection';
-import { Diary, WinList, type DiaryDraft, type RecordType } from './components/Diary';
+import { Diary, WinList, type RecordType } from './components/Diary';
 import { FarSea } from './components/FarSea';
 import { Settings } from './components/Settings';
 import { TabBar, type Tab } from './components/TabBar';
@@ -83,8 +83,6 @@ function ignoreRelease() {
   window.addEventListener('pointercancel', onUp, true);
 }
 
-const EMPTY_DRAFT: DiaryDraft = { text: '', about: null };
-
 /** 昨日までの「できたこと」から、思い出す1つを選ぶ。まだなければ null */
 function pickPastWin(wins: WinRecord[]): WinRecord | null {
   const past = wins.filter((w) => daysAgo(w.createdAt) >= 1);
@@ -119,7 +117,7 @@ export default function App() {
   const [introRun, setIntroRun] = useState(firstTime ? 1 : 0);
   const [started, setStarted] = useState(!firstTime);
   const [tab, setTab] = useState<Tab>('sea');
-  const [draft, setDraft] = useState<DiaryDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState('');
   const [mode, setMode] = useState<OceanMode>('free');
   // クジラについていく旅が、いまどこか
   const [voyage, setVoyage] = useState<VoyagePhase>('quiet');
@@ -417,9 +415,9 @@ export default function App() {
   // ---- 日記
   const postDiary = () => {
     const now = new Date().toISOString();
-    const post = { id: newId('d'), text: draft.text.trim(), about: draft.about, createdAt: now, updatedAt: now };
+    const post = { id: newId('d'), text: draft.trim(), about: null, createdAt: now, updatedAt: now };
     setData((d) => ({ ...d, diary: [...d.diary, post] }));
-    setDraft(EMPTY_DRAFT);
+    setDraft('');
   };
   const postWin = () => {
     const now = new Date().toISOString();
@@ -874,7 +872,7 @@ export default function App() {
             if (!saveData(restored)) return false;
             setData(restored);
             setWinDraft('');
-            setDraft(EMPTY_DRAFT);
+            setDraft('');
             setMessageDrafts({});
             setToast('バックアップの内容に戻しました');
             return true;
@@ -886,7 +884,7 @@ export default function App() {
           onResetAll={() => {
             setData(createInitialData());
             setWinDraft('');
-            setDraft(EMPTY_DRAFT);
+            setDraft('');
             setMessageDrafts({});
             setToast('すべてのデータを削除しました');
           }}
