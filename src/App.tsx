@@ -546,6 +546,11 @@ export default function App() {
       createdAt: new Date().toISOString(),
     };
     setData((d) => ({ ...d, helpRecords: [...d.helpRecords, record] }));
+    // 答えたら、寄り添いのあとと同じように、いきものたちが自由に泳ぐ海へ戻る
+    settle();
+    setView(null);
+    setMode('free');
+    setToast('日記に記録しました');
   };
 
   const closeSheet = useCallback(() => {

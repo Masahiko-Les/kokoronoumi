@@ -651,6 +651,9 @@ button:disabled { cursor: default; }
 
 /* 白のいきものの力を借りた記録 */
 .help-section { padding: 18px 4px 0; border-top: 1px solid var(--line); }
+/* 白のいきものを選んだあと、何をすればよいか */
+.help-guide { margin: 0 8px 16px; text-align: center; font-size: 14px; line-height: 1.9; letter-spacing: 0.04em; text-wrap: balance; }
+.detail-manage { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 26px; padding: 18px 4px 0; border-top: 1px solid var(--line); text-align: center; }
 .help-note { margin: 14px 8px 0; text-align: center; font-size: 13px; line-height: 1.8; letter-spacing: 0.03em; color: var(--ink-soft); text-wrap: balance; }
 .help-note--foot { margin-top: 10px; font-size: 12px; }
 .help-list { list-style: none; margin: 14px 0 0; padding: 2px 16px; border-radius: 18px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); }
