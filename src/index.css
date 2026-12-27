@@ -384,6 +384,9 @@ button:disabled { cursor: default; }
 .voyage-words { position: absolute; isolation: isolate; top: calc(var(--safe-top) + 84px); left: 24px; right: 24px; margin: 0; text-align: center; font-family: var(--serif); font-weight: 300; font-size: 17px; letter-spacing: 0.14em; line-height: 2; color: var(--ink); opacity: 0; transition: opacity 2.6s ease; pointer-events: none; }
 /* 光の粒が文字に重なっても読めるよう、後ろをそっと暗くする */
 .voyage-words::before { content: ''; position: absolute; inset: -34px -24px; z-index: -1; background: radial-gradient(closest-side, rgba(16, 74, 126, 0.92), rgba(16, 74, 126, 0.7) 55%, rgba(16, 74, 126, 0)); }
+.voyage-words span { display: block; }
+.voyage-words--sky { color: rgb(38, 52, 104); font-weight: 400; }
+.voyage-words--sky::before { background: radial-gradient(closest-side, rgba(250, 246, 214, 0.75), rgba(250, 246, 214, 0.45) 55%, rgba(250, 246, 214, 0)); }
 .voyage-words.is-visible { opacity: 1; }
 .skip-btn {
   position: absolute;

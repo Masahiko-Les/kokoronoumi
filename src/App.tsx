@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OceanEngine, type OceanMode } from './ocean/engine';
+import type { VoyagePhase } from './ocean/voyage';
 import { boundaryY, type Insets } from './ocean/layout';
 import { createInitialData, hasSeenIntro, loadData, markIntroSeen, newId, saveData } from './storage';
 import {
@@ -46,6 +47,13 @@ const HOLD_MS = 500;
 /** これより指が動いたら、押したとは見なさない */
 const TAP_SLOP = 12;
 
+/** クジラの旅で、順に浮かぶ言葉 */
+const VOYAGE_WORDS: { phase: VoyagePhase; lines: string[] }[] = [
+  { phase: 'sea', lines: ['この海は、', 'どこまでもつながっています'] },
+  { phase: 'air', lines: ['ああ、空気がおいしい'] },
+  { phase: 'wish', lines: ['この世界のいきものすべてが', '平和に生きられますように'] },
+];
+
 const EMPTY_DRAFT: DiaryDraft = { text: '', about: null };
 
 interface CareSession {
@@ -75,8 +83,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('sea');
   const [draft, setDraft] = useState<DiaryDraft>(EMPTY_DRAFT);
   const [mode, setMode] = useState<OceanMode>('free');
-  // クジラについていく旅。words は最後の言葉が浮かんでいるところ、leaving は帰り道
-  const [voyage, setVoyage] = useState<'going' | 'words' | 'leaving'>('going');
+  // クジラについていく旅が、いまどこか
+  const [voyage, setVoyage] = useState<VoyagePhase>('quiet');
   const [view, setViewState] = useState<View | null>(null);
   const [lastView, setLastView] = useState<View | null>(null);
   const setView = useCallback((v: View | null) => {
@@ -234,7 +242,7 @@ export default function App() {
         if (!started) return;
         tap.current = null;
         setToast(null);
-        setVoyage('going');
+        setVoyage('quiet');
         setMode('voyage');
       }, HOLD_MS);
       return;
@@ -678,15 +686,18 @@ export default function App() {
         </button>
       )}
 
-      <p className={`voyage-words ${mode === 'voyage' && voyage === 'words' ? 'is-visible' : ''}`} aria-live="polite">
-        {mode === 'voyage' && (
-          <>
-            <span className="nowrap">この海は、</span>
-            <wbr />
-            <span className="nowrap">どこまでもつながっています</span>
-          </>
-        )}
-      </p>
+      {mode === 'voyage' &&
+        VOYAGE_WORDS.map(({ phase, lines }) => (
+          <p
+            key={phase}
+            className={`voyage-words ${phase === 'sea' ? '' : 'voyage-words--sky'} ${voyage === phase ? 'is-visible' : ''}`}
+            aria-hidden={voyage !== phase}
+          >
+            {lines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </p>
+        ))}
       {mode === 'voyage' && voyage !== 'leaving' && (
         <button className="skip-btn" onClick={() => engineRef.current?.leaveVoyage()}>
           海に戻る
