@@ -126,7 +126,7 @@ export default function App() {
   const [voyage, setVoyage] = useState<VoyagePhase>('quiet');
   // 亀と行く遠くの海と、そこから一緒に帰るもの
   const [trip, setTrip] = useState<{ sea: Sea; phase: TripPhase; joined: string[]; secret?: number } | null>(null);
-  // 亀が、どこへ行くかを聞いている間
+  // 亀が、何をしたいかを聞いている間。使い方を教えている間も続く
   const [asking, setAsking] = useState(false);
   const [view, setViewState] = useState<View | null>(null);
   const [lastView, setLastView] = useState<View | null>(null);
@@ -984,7 +984,7 @@ export default function App() {
       </Sheet>
 
       <Sheet open={asking} onClose={() => setAsking(false)} label="亀の案内" variant="dialog" solid>
-        <TurtleAsk onChoose={startTrip} />
+        <TurtleAsk onChoose={startTrip} onClose={() => setAsking(false)} />
       </Sheet>
 
       <Sheet open={winning} onClose={() => setWinning(false)} label="できたこと" variant="dialog" solid>
