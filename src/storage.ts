@@ -3,6 +3,7 @@ import { createSeedCreatures, defaultShape, isOldSampleContent } from './data/se
 
 const KEY = 'kokoro-no-umi:v1';
 const INTRO_KEY = 'kokoro-no-umi:intro-seen';
+const RECALLED_KEY = 'kokoro-no-umi:recalled-win';
 const MAX_RECORDS = 10000;
 
 export function createInitialData(): AppData {
@@ -78,6 +79,23 @@ export function saveData(data: AppData): boolean {
   } catch {
     // 容量不足などで保存できない場合も、アプリの動作は止めない
     return false;
+  }
+}
+
+/** 前に開いたときに見せた「できたこと」 */
+export function lastRecalledWin(): string | null {
+  try {
+    return localStorage.getItem(RECALLED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberRecalledWin(id: string): void {
+  try {
+    localStorage.setItem(RECALLED_KEY, id);
+  } catch {
+    // 覚えておけないときは、同じ日のものが続くことがある
   }
 }
 
