@@ -50,3 +50,16 @@ export function farSpots(W: number, H: number, ins: Insets) {
   }));
   return { spots, size };
 }
+
+/** 海の秘密を話す場所で、亀と黒のいきものがいる位置。below は、その下に話を置ける高さ */
+export function secretSpots(W: number, H: number, ins: Insets, dir: 1 | -1) {
+  const size = Math.min(104, H * 0.13, W * 0.24);
+  const y = ins.top + 92 + size * 0.62;
+  const half = Math.min(W * 0.2, 130);
+  return {
+    size,
+    turtle: { x: W / 2 - dir * half, y },
+    other: { x: W / 2 + dir * half, y },
+    below: y + size * 0.72,
+  };
+}

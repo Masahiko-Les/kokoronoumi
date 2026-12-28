@@ -1,4 +1,4 @@
-import type { CreatureShape } from '../types';
+import type { CreatureKind, CreatureShape } from '../types';
 
 /** 遠くの海にいる、白のいきもの */
 export interface Resident {
@@ -6,6 +6,8 @@ export interface Resident {
   id: string;
   name: string;
   shape: CreatureShape;
+  /** 省くと白 */
+  kind?: CreatureKind;
   /** ことばを贈る海だけにある。ふれたときに読め、迎えると、このことばが名前になる */
   words?: string;
   /** 試し方の説明。words があるときは出典で、ないものは空 */
@@ -15,6 +17,8 @@ export interface Resident {
 export interface FarSea {
   id: string;
   name: string;
+  /** 亀が海の秘密を話す場所。亀と、黒のいきものが1匹だけいる */
+  secret?: boolean;
   /** 海の底にあるもの */
   floor: 'weed' | 'coral' | 'shell' | 'anemone' | 'lily' | 'column';
   /** 水面から底までの色。STOPS の位置に対応する */

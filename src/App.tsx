@@ -32,6 +32,9 @@ import { NextStep, type NextChoice } from './components/NextStep';
 import { Reflection } from './components/Reflection';
 import { Diary, WinList, type RecordType } from './components/Diary';
 import { FarSea } from './components/FarSea';
+import { SeaSecret } from './components/SeaSecret';
+import { TurtleAsk, type TurtleChoice } from './components/TurtleAsk';
+import { SECRETS, nextSecret, rememberSecret, secretPlace } from './data/secrets';
 import { Settings } from './components/Settings';
 import { TabBar, type Tab } from './components/TabBar';
 
@@ -122,7 +125,9 @@ export default function App() {
   // クジラについていく旅が、いまどこか
   const [voyage, setVoyage] = useState<VoyagePhase>('quiet');
   // 亀と行く遠くの海と、そこから一緒に帰るもの
-  const [trip, setTrip] = useState<{ sea: Sea; phase: TripPhase; joined: string[] } | null>(null);
+  const [trip, setTrip] = useState<{ sea: Sea; phase: TripPhase; joined: string[]; secret?: number } | null>(null);
+  // 亀が、どこへ行くかを聞いている間
+  const [asking, setAsking] = useState(false);
   const [view, setViewState] = useState<View | null>(null);
   const [lastView, setLastView] = useState<View | null>(null);
   const setView = useCallback((v: View | null) => {
@@ -235,7 +240,7 @@ export default function App() {
   }, [toast]);
 
   // 先に何かを始めていたら、邪魔をしないで出さない
-  const idle = tab === 'sea' && mode === 'free' && !view && !care && !winning && !answering?.open;
+  const idle = tab === 'sea' && mode === 'free' && !view && !care && !winning && !asking && !answering?.open;
   const recalled = useRef(false);
   useEffect(() => {
     if (!pastWin || recalled.current) return;
@@ -327,9 +332,11 @@ export default function App() {
     if (s?.id === e.pointerId && Math.hypot(e.clientX - s.x, e.clientY - s.y) > TAP_SLOP) cancelHold();
   };
   // ---- 亀と行く、遠くの海
-  const startTrip = (at: { x: number; y: number }): boolean => {
-    const sea = pickSea();
-    const going = engineRef.current?.startTrip(at, sea, (phase) => {
+  const startTrip = (choice: TurtleChoice) => {
+    setAsking(false);
+    const secret = choice === 'secrets' ? nextSecret() : undefined;
+    const sea = secret === undefined ? pickSea() : secretPlace(secret);
+    const going = engineRef.current?.startTrip(sea, (phase) => {
       if (phase !== 'done') {
         setTrip((t) => t && { ...t, phase });
         return;
@@ -337,12 +344,24 @@ export default function App() {
       setTrip(null);
       setMode('free');
     });
-    if (!going) return false;
-    rememberSea(sea);
+    if (!going) return;
+    if (secret === undefined) rememberSea(sea);
     setToast(null);
-    setTrip({ sea, phase: 'going', joined: [] });
+    setTrip({ sea, phase: 'going', joined: [], secret });
     setMode('trip');
-    return true;
+  };
+  // 着いたら、次に聞くときは続きから始められるようにする
+  const heard = trip?.phase === 'there' ? trip.secret : undefined;
+  useEffect(() => {
+    if (heard !== undefined) rememberSecret(heard);
+  }, [heard]);
+  const nextPlace = () => {
+    if (trip?.phase !== 'there' || trip.secret === undefined) return;
+    const secret = (trip.secret + 1) % SECRETS.length;
+    const sea = secretPlace(secret);
+    // 文字が消えてから、次の話に入れ替わるようにする
+    engineRef.current?.moveOn(sea);
+    window.setTimeout(() => setTrip((t) => t && { ...t, sea, secret }), 1000);
   };
   const welcome = (r: Resident) => {
     const now = new Date().toISOString();
@@ -362,7 +381,11 @@ export default function App() {
     if (view || care || confirmed) return;
     if (mode === 'free') {
       const rect = e.currentTarget.getBoundingClientRect();
-      if (startTrip({ x: e.clientX - rect.left, y: e.clientY - rect.top })) return;
+      if (engineRef.current?.touchesTurtle(e.clientX - rect.left, e.clientY - rect.top)) {
+        setToast(null);
+        setAsking(true);
+        return;
+      }
       window.cancelAnimationFrame(slide.current);
       setSliding(null);
       setMode('state');
@@ -846,15 +869,19 @@ export default function App() {
 
       {mode === 'trip' && trip && (
         <>
-          <FarSea
-            sea={trip.sea}
-            here={trip.phase === 'there'}
-            size={size}
-            insets={insets}
-            owned={new Set(data.creatures.flatMap((c) => c.origin ?? []))}
-            joined={trip.joined}
-            onWelcome={welcome}
-          />
+          {trip.secret === undefined ? (
+            <FarSea
+              sea={trip.sea}
+              here={trip.phase === 'there'}
+              size={size}
+              insets={insets}
+              owned={new Set(data.creatures.flatMap((c) => c.origin ?? []))}
+              joined={trip.joined}
+              onWelcome={welcome}
+            />
+          ) : (
+            <SeaSecret index={trip.secret} here={trip.phase === 'there'} size={size} insets={insets} onNext={nextPlace} />
+          )}
           {trip.phase !== 'returning' && (
             <button className="skip-btn" onClick={() => engineRef.current?.leaveTrip()}>
               自分の海に帰る
@@ -954,6 +981,10 @@ export default function App() {
         slow={shownView?.name === 'list' && shownView.slow}
       >
         {shownView && renderView(shownView)}
+      </Sheet>
+
+      <Sheet open={asking} onClose={() => setAsking(false)} label="亀の案内" variant="dialog" solid>
+        <TurtleAsk onChoose={startTrip} />
       </Sheet>
 
       <Sheet open={winning} onClose={() => setWinning(false)} label="できたこと" variant="dialog" solid>
