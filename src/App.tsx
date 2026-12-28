@@ -4,7 +4,7 @@ import type { VoyagePhase } from './ocean/voyage';
 import type { TripPhase } from './ocean/guide';
 import { pickSea, rememberSea, type FarSea as Sea, type Resident } from './data/seas';
 import { boundaryY, type Insets } from './ocean/layout';
-import { createInitialData, hasSeenIntro, lastRecalledWin, loadData, markIntroSeen, newId, rememberRecalledWin, saveData } from './storage';
+import { createInitialData, hasSeenIntro, loadData, markIntroSeen, newId, saveData } from './storage';
 import {
   ANSWER_CHOICES,
   FEELING_CHOICES,
@@ -86,22 +86,10 @@ function ignoreRelease() {
   window.addEventListener('pointercancel', onUp, true);
 }
 
-const pickOne = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
-
-/**
- * 昨日までの「できたこと」から、思い出す1つを選ぶ。まだなければ null。
- * たくさん書いた日に偏らないよう、先に日を選ぶ。前に見せた日や同じものは、ほかにあれば続けて出さない
- */
+/** 昨日までの「できたこと」から、思い出す1つを選ぶ。まだなければ null */
 function pickPastWin(wins: WinRecord[]): WinRecord | null {
   const past = wins.filter((w) => daysAgo(w.createdAt) >= 1);
-  if (!past.length) return null;
-  const last = past.find((w) => w.id === lastRecalledWin());
-  const days = [...new Set(past.map((w) => daysAgo(w.createdAt)))];
-  const others = days.filter((d) => !last || d !== daysAgo(last.createdAt));
-  const day = pickOne(others.length ? others : days);
-  const list = past.filter((w) => daysAgo(w.createdAt) === day);
-  const fresh = list.filter((w) => w !== last);
-  return pickOne(fresh.length ? fresh : list);
+  return past.length ? past[Math.floor(Math.random() * past.length)] : null;
 }
 
 interface CareSession {
@@ -266,7 +254,6 @@ export default function App() {
       window.clearTimeout(hold.current);
       tap.current = null;
       ignoreRelease();
-      rememberRecalledWin(pastWin.id);
       setRecalling(true);
     }, RECALL_MS);
     return () => window.clearTimeout(tm);
