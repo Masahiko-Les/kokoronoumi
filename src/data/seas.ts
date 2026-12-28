@@ -253,17 +253,25 @@ export const SEAS: FarSea[] = [
   },
 ];
 
-const LAST_KEY = 'kokoro-no-umi:last-sea';
+const VISITED_KEY = 'kokoro-no-umi:last-sea';
 
-/** 行き先は、亀におまかせ。続けて同じ海には行かない */
-export function pickSea(): FarSea {
-  let last: string | null = null;
+/** 今回のめぐりで行った海の番号。行った順に並び、最後が前に行った海。全部そろったら、次から新しいめぐりになる */
+function visitedSeas(): string[] {
   try {
-    last = localStorage.getItem(LAST_KEY);
+    const ids = (localStorage.getItem(VISITED_KEY) ?? '').split(',');
+    return ids.filter((id, i) => SEAS.some((s) => s.id === id) && ids.indexOf(id) === i);
   } catch {
     // 読めないときは、どの海にも行けることにする
+    return [];
   }
-  const seas = SEAS.filter((s) => s.id !== last);
+}
+
+/** 行き先は、亀におまかせ。ひと通りめぐるまで、同じ海には行かない */
+export function pickSea(): FarSea {
+  const visited = visitedSeas();
+  // 新しいめぐりの初めも、前に行った海が続かないようにする
+  const skip = visited.length < SEAS.length ? visited : visited.slice(-1);
+  const seas = SEAS.filter((s) => !skip.includes(s.id));
   const sea = seas[Math.floor(Math.random() * seas.length)];
   const all = sea.residents;
   if (all.length <= 5) return sea;
@@ -271,8 +279,9 @@ export function pickSea(): FarSea {
 }
 
 export function rememberSea(sea: FarSea) {
+  const visited = visitedSeas();
   try {
-    localStorage.setItem(LAST_KEY, sea.id);
+    localStorage.setItem(VISITED_KEY, [...(visited.length < SEAS.length ? visited : []), sea.id].join(','));
   } catch {
     // 覚えておけなくても、旅はできる
   }
