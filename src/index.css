@@ -109,7 +109,9 @@ button:disabled { cursor: default; }
   font-family: var(--serif);
   font-weight: 300;
   font-size: 21px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
+  text-wrap: balance;
+  word-break: auto-phrase;
   text-shadow: 0 0 16px rgba(170, 240, 255, 0.55);
 }
 .intro-text { max-width: 340px; font-size: 14px; line-height: 1.9; letter-spacing: 0.04em; text-shadow: 0 1px 6px rgba(0, 20, 50, 0.4); }
@@ -122,11 +124,23 @@ button:disabled { cursor: default; }
 .intro-art--line { flex-direction: column; gap: 4px; }
 .intro-art--close { gap: 0; }
 .intro-art--close .creature-icon + .creature-icon { margin-left: -44px; }
+.intro-art--fish { position: relative; width: 220px; }
+.intro-art--fish span { position: absolute; line-height: 0; color: #dff4fb; animation: intro-fish 9s ease-in-out infinite; }
+.intro-art--fish path { fill: rgba(206, 236, 246, 0.75); }
+.intro-art--fish circle { fill: #1d4a70; }
+.intro-art--guide { background: radial-gradient(circle, rgba(255, 238, 190, 0.34), transparent 50%); width: 260px; }
+@keyframes intro-fish { 50% { transform: translate(5px, -4px); } }
+@media (prefers-reduced-motion: reduce) { .intro-art--fish span { animation: none; } }
 .intro-art .creature-icon {
   flex: none;
   /* 光が四角く切れて見えないよう、縁をぼかす */
   -webkit-mask-image: radial-gradient(closest-side, #000 78%, transparent);
   mask-image: radial-gradient(closest-side, #000 78%, transparent);
+}
+@media (max-height: 620px) {
+  .intro-art { height: 164px; }
+  .intro-heading { margin: 22px 0 14px; }
+  .intro-note { margin-top: 12px; }
 }
 .intro-line {
   flex: none;

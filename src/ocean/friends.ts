@@ -322,6 +322,63 @@ export function drawPenguin(ctx: Ctx, p: CreatureDrawParams) {
 
 // ------------------------------------------------------------------ ウミガメ
 
+/** 長老らしい、白く長いひげと眉。ひげは水の中で、ゆっくりなびく */
+function elderBeard(ctx: Ctx, p: CreatureDrawParams, hx: number, hy: number, R: number, turn: number, ahead: number) {
+  const sway = Math.sin(p.t * 0.7) * 2.2;
+  // 進むほうと逆へ、少し流れる
+  const tipX = hx + Math.sin(turn) * R * 0.3 - ahead * 5 + sway;
+  const tipY = hy + R + 25;
+  const at = (a: number, r: number) => hx + Math.sin(Math.max(-1.45, Math.min(1.45, turn + a))) * R * r;
+  const left = at(-0.95, 0.96);
+  const right = at(0.95, 0.96);
+  const mid = at(0, 0.86);
+  const top = hy + 4.5;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(left, top);
+  ctx.quadraticCurveTo(mid, top + 7.5, right, top);
+  ctx.bezierCurveTo(right + 2.5, top + 13, tipX + 9, tipY - 13, tipX, tipY);
+  ctx.bezierCurveTo(tipX - 9, tipY - 11, left - 2.5, top + 14, left, top);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, top, 0, tipY);
+  g.addColorStop(0, 'rgb(255,255,255)');
+  g.addColorStop(1, 'rgb(226,240,250)');
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(96,146,190,0.6)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  // 毛の流れ
+  ctx.strokeStyle = 'rgba(120,166,204,0.55)';
+  for (const k of [-0.45, 0, 0.45]) {
+    const x = mid + (k < 0 ? mid - left : right - mid) * k;
+    ctx.beginPath();
+    ctx.moveTo(x, top + 9);
+    ctx.quadraticCurveTo(x + k * 5, (top + tipY) / 2 + 4, tipX + k * 5, tipY - 8 - Math.abs(k) * 6);
+    ctx.stroke();
+  }
+  // 目の上の、ふさふさした眉
+  for (const s of [-1, 1]) {
+    const a = turn + s * 0.42;
+    if (Math.abs(a) > 1.35) continue;
+    const x = hx + Math.sin(a) * R * 0.86;
+    const w = 3.4 * Math.max(0.45, Math.cos(a));
+    ctx.beginPath();
+    ctx.moveTo(x - s * w * 0.8, hy - 9);
+    ctx.quadraticCurveTo(x + s * w * 0.3, hy - 11.5, x + s * w * 1.3, hy - 7.6);
+    ctx.strokeStyle = 'rgba(96,146,190,0.6)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgb(255,255,255)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawTurtle(ctx: Ctx, p: CreatureDrawParams) {
   const pal = paletteFor(p.kind);
   const white = isWhite(p);
@@ -448,6 +505,7 @@ export function drawTurtle(ctx: Ctx, p: CreatureDrawParams) {
   ctx.beginPath();
   ctx.ellipse(mx, hy + 3, mix(3.6, 2.6), 3.2, 0, Math.PI * 0.2, Math.PI * 0.8);
   ctx.stroke();
+  elderBeard(ctx, p, hx, hy, R, turn, dir * f);
 }
 
 // ------------------------------------------------------------------ タツノオトシゴ
