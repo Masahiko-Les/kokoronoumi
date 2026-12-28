@@ -15,20 +15,20 @@ export interface Secret {
 
 export const SECRETS: Secret[] = [
   {
-    id: 'link',
-    title: '考えと気持ち',
-    shape: 'jellyfish',
-    says: '返事が来ない。嫌われたのかな',
-    text: '「嫌われた」と思うと悲しくなり、「忙しいのかな」と思うと少し落ち着く。同じ出来事でも、考えによって気持ちは変わります。',
-    tip: '気持ちがゆれたら、「今、何を考えた？」と聞いてみる。',
-  },
-  {
     id: 'automatic',
     title: '自動思考',
     shape: 'clione',
     says: 'どうせ、うまくいかない',
     text: '考えは、泡のように勝手に浮かんできます。自分で選んだものではなく、いつも事実とも限りません。',
     tip: '「…と思った」をうしろにつけて、少し離れて見てみる。',
+  },
+  {
+    id: 'link',
+    title: '考えと気持ち',
+    shape: 'jellyfish',
+    says: '返事が来ない。嫌われたのかな',
+    text: '「嫌われた」と思うと悲しくなり、「忙しいのかな」と思うと少し落ち着く。同じ出来事でも、考えによって気持ちは変わります。',
+    tip: '気持ちがゆれたら、「今、何を考えた？」と聞いてみる。',
   },
   {
     id: 'black-white',
@@ -55,60 +55,12 @@ export const SECRETS: Secret[] = [
     tip: '「ほかの見方があるとしたら？」と、もう1つ考えてみる。',
   },
   {
-    id: 'worst',
-    title: '最悪の予想',
-    shape: 'jellyfish',
-    says: 'このまま、全部だめになる',
-    text: '人の心は、危険に早く気づこうとします。そのため、起こるか分からないことまで、大きく見えることがあります。',
-    tip: '「いちばんありそうなのは？」と考えてみる。',
-  },
-  {
-    id: 'filter',
-    title: '心のフィルター',
-    shape: 'clione',
-    says: 'あの一言が、頭から離れない',
-    text: '10のうち9つがうまくいっても、残りの1つだけを見続けてしまうことがあります。ほかの9つも、なくなってはいません。',
-    tip: '今日あったよかったことを、小さくても1つ探してみる。',
-  },
-  {
-    id: 'overgeneral',
-    title: '一般化のしすぎ',
-    shape: 'octopus',
-    says: 'いつも、うまくいかない',
-    text: '一度か二度のことから、「いつも」「絶対」と決めてしまう見方です。つらいときほど、例外は見えにくくなります。',
-    tip: '「そうでなかったときは？」と、思い返してみる。',
-  },
-  {
-    id: 'personal',
-    title: '自分のせい',
-    shape: 'starfish',
-    says: 'あの人の機嫌が悪いのは、わたしのせいだ',
-    text: 'よくないことを、全部自分のせいだと感じることがあります。けれど多くの場合、いくつもの理由が重なっています。',
-    tip: '自分のほかに、どんな理由がありそうか並べてみる。',
-  },
-  {
-    id: 'negativity',
-    title: '悪いことほど残る',
-    shape: 'seahorse',
-    says: '注意されたことばかり、思い出す',
-    text: '人の心は、よいことより悪いことに強く引かれやすいといわれています。あなたが弱いからではありません。',
-    tip: 'うれしかったことを、10秒だけゆっくり思い出してみる。',
-  },
-  {
     id: 'wave',
     title: '気持ちは波',
     shape: 'jellyfish',
     says: 'このつらさは、ずっと続く',
     text: '強い気持ちも、波のように、高くなったり低くなったりします。今の高さが、ずっと続くとは限りません。',
     tip: '波が通るまで、息を長く吐いて待ってみる。',
-  },
-  {
-    id: 'action',
-    title: '動くと変わる',
-    shape: 'clione',
-    says: 'やる気が出たら、動こう',
-    text: 'やる気は、動いたあとについてくることもあります。気分が沈んだときは、小さな行動が、抜け出すきっかけになります。',
-    tip: '1分で終わることを、1つだけ。できない日は、休んで大丈夫。',
   },
 ];
 
@@ -119,7 +71,7 @@ export function secretPlace(index: number): FarSea {
   return { id, name: title, floor, colors, tones, secret: true, residents: [{ id, name: title, shape, kind: 'black', hint: '' }] };
 }
 
-const NEXT_KEY = 'kokoro-no-umi:next-secret';
+const NEXT_KEY = 'kokoro-no-umi:secret-next';
 
 /** 前に聞いた話の、続きの番号 */
 export function nextSecret(): number {

@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { CreatureIcon } from './CreatureIcon';
+import { FishIcon } from './FishIcon';
 
 interface Props {
   leaving: boolean;
@@ -12,6 +13,17 @@ interface Slide {
   body: string[];
   note?: string;
 }
+
+/** アジの群れの、位置・大きさ・濃さ */
+const FISH = [
+  [84, 14, 34, 0.55],
+  [142, 32, 42, 0.8],
+  [22, 48, 40, 0.7],
+  [82, 66, 52, 1],
+  [160, 84, 46, 0.9],
+  [30, 106, 42, 0.8],
+  [108, 128, 36, 0.6],
+] as const;
 
 const SLIDES: Slide[] = [
   {
@@ -39,7 +51,7 @@ const SLIDES: Slide[] = [
       </div>
     ),
     title: '今の気持ちを、海に映す',
-    body: ['海にふれると、光る境界線が現れます。', '上下に動かして、今の生きやすさを表してみてください。'],
+    body: ['海にふれて、光る線を上下に動かすと、', '今の生きやすさを表せます。'],
   },
   {
     art: (
@@ -48,8 +60,30 @@ const SLIDES: Slide[] = [
         <CreatureIcon kind="white" shape="clione" size={128} seed="intro-cw" />
       </div>
     ),
-    title: 'そっと、寄り添う',
-    body: ['黒のいきものを選んで、白のいきものを近づけてみましょう。', '消そうとしなくて、大丈夫です。'],
+    title: 'つらいときは、力を借りる',
+    body: ['黒のいきものに、白のいきものをそっと近づけてみましょう。', '消そうとしなくて、大丈夫です。'],
+  },
+  {
+    art: (
+      <div className="intro-art intro-art--fish">
+        {FISH.map(([x, y, size, alpha], i) => (
+          <span key={i} style={{ left: x, top: y, opacity: alpha, animationDelay: `${-i * 1.3}s` }}>
+            <FishIcon size={size} />
+          </span>
+        ))}
+      </div>
+    ),
+    title: 'できたことが、アジになる',
+    body: ['小さなできたことを1つ書くと、海にアジが1匹増えます。', '歩みと気持ちの移り変わりは、日記で振り返れます。'],
+  },
+  {
+    art: (
+      <div className="intro-art intro-art--guide">
+        <CreatureIcon kind="white" shape="turtle" size={176} seed="intro-t" />
+      </div>
+    ),
+    title: '旅の案内は、長老の亀に',
+    body: ['光をまとった亀にふれると、', 'ほかの海や、海の秘密へ連れていってくれます。'],
     note: 'このアプリは医療の代わりではなく、セルフケアを補助するものです。',
   },
 ];
@@ -59,9 +93,9 @@ const SWIPE_PX = 48;
 /** 連打で読む前に次へ進まないようにする間隔 */
 const GUARD_MS = 400;
 
-/** 初めて開いたときと、設定の「オープニング」を選んだときに表示する、タイトルと3枚の案内 */
+/** 初めて開いたときと、設定の「オープニング」を選んだときに表示する、タイトルと5枚の案内 */
 export function Intro({ leaving, onFinish }: Props) {
-  const [step, setStep] = useState(0); // 0 はタイトル、1〜3 はスライド
+  const [step, setStep] = useState(0); // 0 はタイトル、1〜5 はスライド
   const changedAt = useRef(0);
   const downX = useRef<number | null>(null);
   const swiped = useRef(false);
