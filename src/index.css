@@ -836,6 +836,12 @@ button:disabled { cursor: default; }
 .reflection-title--ask { margin-bottom: 18px; letter-spacing: 0.08em; }
 .next-step { padding-bottom: 24px; }
 .next-step .reflection-title { margin: 0 0 20px; }
+.next-step.lesson { padding-bottom: 8px; }
+/* ページを進めても、ボタンの位置が動かないようにする */
+.lesson__body { width: 100%; min-height: 236px; animation: message-in 0.6s ease both; }
+.lesson__count { margin: 2px 0 4px; font-size: 12px; letter-spacing: 0.08em; color: var(--ink-soft); }
+.lesson .reflection-title { margin: 0 0 14px; }
+.lesson__line { margin: 0 0 10px; font-size: 14px; line-height: 1.85; text-wrap: balance; word-break: auto-phrase; }
 .reflection-pair > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.7; }
 .reflection-options { display: grid; width: 100%; gap: 10px; margin-bottom: 6px; }
 .option-btn {
