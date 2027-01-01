@@ -1,6 +1,6 @@
 import { SHAPE_LIST, type AppData, type Creature } from './types';
 import { createActions } from './data/actions';
-import { createSeedCreatures, defaultShape, isOldSampleContent } from './data/seed';
+import { defaultShape, isOldSampleContent } from './data/seed';
 
 const KEY = 'kokoro-no-umi:v1';
 const INTRO_KEY = 'kokoro-no-umi:intro-seen';
@@ -9,7 +9,7 @@ const MAX_RECORDS = 10000;
 export function createInitialData(): AppData {
   return {
     version: 1,
-    creatures: createSeedCreatures(),
+    creatures: [],
     white: 70,
     whiteUpdatedAt: null,
     stateRecords: [],

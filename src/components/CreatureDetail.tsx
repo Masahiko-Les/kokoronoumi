@@ -254,13 +254,11 @@ export function CreatureDetail({
               </ul>
             )}
             <div className="care-actions">
-              <button
-                className="primary-btn"
-                disabled={!picked}
-                onClick={bringPicked}
-              >
-                この白のいきものを近づける
-              </button>
+              {whites.length > 0 && (
+                <button className="primary-btn" disabled={!picked} onClick={bringPicked}>
+                  この白のいきものを近づける
+                </button>
+              )}
               <button className="ghost-btn ghost-btn--wide" onClick={onCreateWhite}>
                 ＋ 新しい白のいきものをつくる
               </button>
