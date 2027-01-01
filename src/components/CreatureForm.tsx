@@ -20,7 +20,7 @@ export interface CreatureDraft {
 
 const PROMPTS: Record<CreatureKind, { question: string; hint: string; example: string }> = {
   white: { question: 'あなたを支えているものは？', hint: '言葉、行動、うれしかったこと。何でもかまいません。', example: 'ひとことでも大丈夫' },
-  black: { question: 'あなたを生きづらくしているものは？', hint: '言葉、行動、つらかったこと。何でもかまいません。', example: 'ひとことでも大丈夫' },
+  black: { question: 'あなたを生きづらくしているものは？', hint: '頭に浮かんでくる思考やつらかった出来事など。', example: 'ひとことでも大丈夫' },
 };
 
 interface Props {
