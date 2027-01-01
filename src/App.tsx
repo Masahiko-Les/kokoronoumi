@@ -141,6 +141,8 @@ export default function App() {
   const white = sliding ?? toTens(data.white);
   const [confirmed, setConfirmed] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  // 割合のあとに「日記に書く」を選んだとき、すぐ書き始められるようにする
+  const [writing, setWriting] = useState(false);
   // 白のいきものの力を借りたあと、気持ちの変化をたずねている間
   const [helping, setHelping] = useState(false);
   // 「できたこと」を書いている間。書きかけは、閉じても残しておく
@@ -288,6 +290,11 @@ export default function App() {
   };
   const chooseNext = (choice: NextChoice) => {
     settle();
+    if (choice === 'diary') {
+      selectTab('diary');
+      setWriting(true);
+      return;
+    }
     if (choice === 'rest') setMode('free');
     else setView({ name: 'list', kind: choice, slow: true });
   };
@@ -450,6 +457,7 @@ export default function App() {
     setToast(null);
     // 海を離れるときと、海のタブをもう一度押したときは、自由に泳ぐ海に戻す
     if (next !== 'sea' || tab === 'sea') setMode('free');
+    setWriting(false);
     setTab(next);
   };
 
@@ -893,6 +901,7 @@ export default function App() {
       {tab === 'diary' && (
         <Diary
           data={data}
+          writing={writing}
           draft={draft}
           onDraftChange={setDraft}
           onPost={postDiary}
@@ -1005,7 +1014,7 @@ export default function App() {
         {pastWin && <PastWin win={pastWin} onClose={() => setRecalling(false)} />}
       </Sheet>
 
-      <Sheet open={choosing} onClose={closeNext} label="いま、どうしたいですか" variant="dialog">
+      <Sheet open={choosing} onClose={closeNext} label="いま、どうしたいですか" variant="dialog" solid>
         <NextStep onChoose={chooseNext} />
       </Sheet>
 
