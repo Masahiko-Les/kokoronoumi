@@ -53,13 +53,13 @@ export class School {
   /** 群れの広がり。増えたときに、ゆっくり広がる */
   private spread = 0;
 
-  /** release が true のとき、最後の1匹は画面の端から泳いでくる */
-  setCount(count: number, release: boolean) {
+  /** release は、新しく増えた数。その分だけ、画面の端から少しずつ間をあけて泳いでくる */
+  setCount(count: number, release: number) {
     const n = Math.min(MAX_DRAWN, count);
     if (this.fish.length === 0) this.spread = n;
     this.fish.length = Math.min(this.fish.length, n);
     while (this.fish.length < n) this.fish.push(createFish(this.fish.length));
-    if (release && n > 0) this.fish[n - 1].joining = 0;
+    for (let i = 0; i < Math.min(release, n); i++) this.fish[n - 1 - i].joining = -i * 2;
   }
 
   update(dt: number, calm: boolean) {

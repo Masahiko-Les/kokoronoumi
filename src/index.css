@@ -842,6 +842,25 @@ button:disabled { cursor: default; }
 .lesson__count { margin: 2px 0 4px; font-size: 12px; letter-spacing: 0.08em; color: var(--ink-soft); }
 .lesson .reflection-title { margin: 0 0 14px; }
 .lesson__line { margin: 0 0 10px; font-size: 14px; line-height: 1.85; text-wrap: balance; word-break: auto-phrase; }
+.next-step.steps { padding-bottom: 8px; }
+.steps .reflection-title { margin-bottom: 8px; }
+.steps__note { margin: 0 0 16px; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
+/* 行動の長さや数が違っても、ボタンの位置が動きにくいようにする */
+.steps__list { list-style: none; margin: 0 0 14px; padding: 0; width: 100%; min-height: 188px; display: grid; align-content: start; gap: 10px; animation: message-in 0.6s ease both; }
+.step { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 3px 18px; border-radius: 20px; border: 1px solid rgba(220, 248, 255, 0.28); background: rgba(255, 255, 255, 0.07); text-align: left; font-size: 14.5px; line-height: 1.6; letter-spacing: 0.04em; transition: background 0.6s ease; }
+.step span { overflow-wrap: anywhere; }
+.step:has(:checked) { background: rgba(200, 245, 255, 0.2); }
+.step:has(:focus-visible) { outline: 2px solid rgba(230, 252, 255, 0.7); outline-offset: 2px; }
+.step input { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border-radius: 8px; border: 1px solid rgba(225, 248, 255, 0.65); outline: none; transition: background-color 0.6s ease; }
+.step input:checked { background: #e6f8fc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23134a6e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 100% no-repeat; }
+.actions { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+.actions__row { display: flex; align-items: center; gap: 4px; }
+.actions__row .input { line-height: 1.5; }
+.actions__row .icon-btn { flex: none; }
+.actions__confirm { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(0, 20, 45, 0.25); }
+.actions__confirm p { width: 100%; margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.actions__add { display: flex; gap: 8px; align-items: center; }
+.actions__add .input { min-width: 0; }
 .reflection-pair > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.7; }
 .reflection-options { display: grid; width: 100%; gap: 10px; margin-bottom: 6px; }
 .option-btn {

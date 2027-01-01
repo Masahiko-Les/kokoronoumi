@@ -275,8 +275,8 @@ export class OceanEngine {
     this.arriveAt = this.time + ARRIVE_SECONDS;
   }
 
-  /** アジの数。release が true のとき、最後の1匹は画面の端から泳いでくる */
-  setSchool(count: number, release: boolean) {
+  /** アジの数。release は新しく増えた数で、その分が画面の端から泳いでくる */
+  setSchool(count: number, release: number) {
     this.school.setCount(count, release);
   }
 

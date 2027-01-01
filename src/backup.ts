@@ -69,6 +69,7 @@ const LISTS: Record<string, Check> = {
   helpRecords: shape({ id: text, whiteId: text, whiteName: text, feeling, createdAt: date }),
   diary: shape({ id: text, text, about: optional(shape({ id: text, name: text, kind })), createdAt: date, updatedAt: date }),
   wins: shape({ id: text, text, createdAt: date, updatedAt: date }),
+  actions: shape({ id: text, text }),
 };
 
 /**
