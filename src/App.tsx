@@ -151,7 +151,7 @@ export default function App() {
   // 開いたときに1つだけ見せる、過去の「できたこと」
   const [pastWin] = useState(() => (firstTime ? null : pickPastWin(data.wins)));
   const [recalling, setRecalling] = useState(false);
-  const releasing = useRef(false);
+  const releasing = useRef(0);
   // あとから気持ちの変化に答えている記録。閉じる動きの間も中身を見せるため、open を分けて持つ
   const [answering, setAnswering] = useState<Answering | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -225,9 +225,11 @@ export default function App() {
     engineRef.current?.setTurtle(started);
   }, [data.creatures, started]);
   useEffect(() => {
+    // 亀と話している間に増えたアジは、海に戻ってから泳いでくる
+    if (asking) return;
     engineRef.current?.setSchool(started ? data.wins.length : 0, releasing.current);
-    releasing.current = false;
-  }, [data.wins.length, started]);
+    releasing.current = 0;
+  }, [data.wins.length, started, asking]);
   useEffect(() => {
     engineRef.current?.setWhite(white);
   }, [white]);
@@ -468,11 +470,19 @@ export default function App() {
     setData((d) => ({ ...d, diary: [...d.diary, post] }));
     setDraft('');
   };
-  const postWin = () => {
+  const addWin = (text: string) => {
     const now = new Date().toISOString();
-    const win = { id: newId('a'), text: winDraft.trim(), createdAt: now, updatedAt: now };
-    releasing.current = true;
+    const win = { id: newId('a'), text, createdAt: now, updatedAt: now };
+    releasing.current++;
     setData((d) => ({ ...d, wins: [...d.wins, win] }));
+    return win.id;
+  };
+  const undoWin = (id: string) => {
+    releasing.current--;
+    deleteRecord('win', id);
+  };
+  const postWin = () => {
+    addWin(winDraft.trim());
     setWinDraft('');
     setWinning(false);
   };
@@ -921,6 +931,7 @@ export default function App() {
             setIntroRun((n) => n + 1);
           }}
           data={data}
+          onActions={(actions) => setData((d) => ({ ...d, actions }))}
           onRestore={(restored) => {
             // 先に保存できるかを確かめ、できないときは今の内容を残す
             if (!saveData(restored)) return false;
@@ -993,7 +1004,13 @@ export default function App() {
       </Sheet>
 
       <Sheet open={asking} onClose={() => setAsking(false)} label="亀の案内" variant="dialog" solid>
-        <TurtleAsk onChoose={startTrip} onClose={() => setAsking(false)} />
+        <TurtleAsk
+          actions={data.actions}
+          onDone={addWin}
+          onUndo={undoWin}
+          onChoose={startTrip}
+          onClose={() => setAsking(false)}
+        />
       </Sheet>
 
       <Sheet open={winning} onClose={() => setWinning(false)} label="できたこと" variant="dialog" solid>

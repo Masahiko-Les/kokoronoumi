@@ -1,4 +1,5 @@
 import { SHAPE_LIST, type AppData, type Creature } from './types';
+import { createActions } from './data/actions';
 import { createSeedCreatures, defaultShape, isOldSampleContent } from './data/seed';
 
 const KEY = 'kokoro-no-umi:v1';
@@ -16,6 +17,7 @@ export function createInitialData(): AppData {
     helpRecords: [],
     diary: [],
     wins: [],
+    actions: createActions(),
     selectedBlackId: null,
   };
 }
@@ -46,6 +48,7 @@ export function normalizeData(parsed: Partial<AppData>): AppData {
     helpRecords: Array.isArray(parsed.helpRecords) ? parsed.helpRecords : [],
     diary: Array.isArray(parsed.diary) ? parsed.diary : [],
     wins: Array.isArray(parsed.wins) ? parsed.wins : [],
+    actions: Array.isArray(parsed.actions) ? parsed.actions : base.actions,
     white:
       typeof parsed.white === 'number'
         ? Math.min(100, Math.max(0, Math.round(parsed.white)))

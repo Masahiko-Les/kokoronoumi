@@ -118,6 +118,12 @@ export interface WinRecord {
   updatedAt: string;
 }
 
+/** やる気が出ないときに、亀がすすめる小さな行動 */
+export interface SmallAction {
+  id: string;
+  text: string;
+}
+
 export interface AppData {
   version: 1;
   creatures: Creature[];
@@ -128,5 +134,6 @@ export interface AppData {
   helpRecords: HelpRecord[];
   diary: DiaryPost[];
   wins: WinRecord[];
+  actions: SmallAction[];
   selectedBlackId: string | null;
 }

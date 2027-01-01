@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import type { AppData } from '../types';
+import type { AppData, SmallAction } from '../types';
+import { ActionsPage } from './ActionsPage';
 import { BackupPage } from './BackupPage';
 import { BackIcon } from './CreatureList';
 import { ChevronIcon } from './SortableCards';
 import { SupportPage } from './Support';
 
-type Page = 'howto' | 'support' | 'about' | 'privacy' | 'backup' | 'data';
+type Page = 'howto' | 'actions' | 'support' | 'about' | 'privacy' | 'backup' | 'data';
 
 interface Props {
   data: AppData;
   /** 初めて開いたときの案内を、もう一度見る */
   onOpening: () => void;
+  onActions: (actions: SmallAction[]) => void;
   onRestore: (data: AppData) => boolean;
   onClearRecords: () => void;
   onResetAll: () => void;
@@ -19,6 +21,7 @@ interface Props {
 const PAGES: { id: Page | 'opening'; label: string }[] = [
   { id: 'opening', label: 'オープニング' },
   { id: 'howto', label: '使い方' },
+  { id: 'actions', label: 'やる気が出ないとき' },
   { id: 'support', label: '相談できるところ' },
   { id: 'about', label: 'このアプリについて' },
   { id: 'privacy', label: 'プライバシーポリシー' },
@@ -26,7 +29,7 @@ const PAGES: { id: Page | 'opening'; label: string }[] = [
   { id: 'data', label: 'データの削除' },
 ];
 
-export function Settings({ data, onOpening, onRestore, onClearRecords, onResetAll }: Props) {
+export function Settings({ data, onOpening, onActions, onRestore, onClearRecords, onResetAll }: Props) {
   const [page, setPage] = useState<Page | null>(null);
 
   if (!page) {
@@ -61,6 +64,7 @@ export function Settings({ data, onOpening, onRestore, onClearRecords, onResetAl
         </div>
         <div className="prose">
           {page === 'howto' && <HowTo />}
+          {page === 'actions' && <ActionsPage actions={data.actions} onChange={onActions} />}
           {page === 'support' && <SupportPage />}
           {page === 'about' && <About />}
           {page === 'privacy' && <Privacy />}
@@ -88,7 +92,7 @@ function HowTo() {
         <li>黒のいきものを選び、白のいきものをそっと近づけることができます。気持ちの変化は、「やってみてから答える」を選ぶと、あとで海の左下か日記の「記録」から記録できます。</li>
         <li>黒のいきものには、それが大きくなったときの自分へ、メッセージを書き残せます。</li>
         <li>右下の魚のボタンから、日々の小さなできたことを書くと、海にアジが1匹増えます。書いたことは日記の「記録」に並び、できたことを書く画面のいちばん下の文字を押すか、このボタンやアジの群れを長押しすると、できたことだけを見られます。アプリを開いたときには、昨日までのできたことを1つ、思い出せるように表示します。</li>
-        <li>あたたかい光をまとった亀にふれると、何をしたいかを聞いてくれます。「アプリの使い方を知りたい」を選ぶと、使い方を6枚で教えてくれます。「海の秘密を知りたい」を選ぶと、場所を変えながら、心のはたらきを1つずつ話してくれます。</li>
+        <li>あたたかい光をまとった亀にふれると、何をしたいかを聞いてくれます。「やる気が出ないとき」を選ぶと、小さな行動をすすめてくれます。チェックをつけると、できたこととして残り、アジが1匹増えます。行動は「設定」で変えられます。「アプリの使い方を知りたい」を選ぶと、使い方を6枚で教えてくれます。「海の秘密を知りたい」を選ぶと、場所を変えながら、心のはたらきを1つずつ話してくれます。</li>
         <li>「ほかの海を一緒に見てみる」を選ぶと、遠くの海へ連れていってくれます。海は6つあり、行き先は亀におまかせです。そこにいる白のいきものから、気に入ったものを自分の海に迎えられます。だれかの海ではなく、試せることを集めた場所です。</li>
         <li>海にはときどき、大きなクジラが通ります。長押しすると、一緒に広い海を泳ぎ、水面で太陽を見て帰ってきます。何も書かず、記録も残りません。</li>
         <li>右上の小さな波のボタンで、自由に泳ぐ海に戻ります。</li>
@@ -133,7 +137,7 @@ function Privacy() {
     <>
       <h2 className="section-title">保存する情報</h2>
       <p>
-        日記、できたこと、生きやすさ・生きづらさの割合、登録したいきもの、自分へのメッセージ、寄り添いの記録、いきものの力を借りた記録を、お使いの端末のブラウザの中に保存します。
+        日記、できたこと、生きやすさ・生きづらさの割合、登録したいきもの、自分へのメッセージ、寄り添いの記録、いきものの力を借りた記録、やる気が出ないときの行動を、お使いの端末のブラウザの中に保存します。
       </p>
       <h2 className="section-title">外部への送信</h2>
       <p>
@@ -177,7 +181,7 @@ function DataPage({ onClearRecords, onResetAll }: Pick<Props, 'onClearRecords' |
       />
       <DangerItem
         title="すべてのデータを削除"
-        body="日記と記録に加えて、登録したいきものも消し、最初のサンプルに戻します。"
+        body="日記と記録に加えて、登録したいきものと、やる気が出ないときの行動も消し、最初の内容に戻します。"
         action="すべて削除する"
         onConfirm={onResetAll}
       />
