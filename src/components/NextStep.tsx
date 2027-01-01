@@ -1,4 +1,4 @@
-export type NextChoice = 'white' | 'black' | 'rest';
+export type NextChoice = 'white' | 'black' | 'diary' | 'rest';
 
 interface Props {
   onChoose: (choice: NextChoice) => void;
@@ -15,6 +15,9 @@ export function NextStep({ onChoose }: Props) {
         </button>
         <button className="option-btn" onClick={() => onChoose('black')}>
           生きづらさを軽くしたい
+        </button>
+        <button className="option-btn" onClick={() => onChoose('diary')}>
+          今の気持ちを日記に書く
         </button>
         <button className="option-btn" onClick={() => onChoose('rest')}>
           今は何もしなくていい

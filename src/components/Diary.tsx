@@ -28,6 +28,8 @@ type Entry =
 
 interface Props {
   data: AppData;
+  /** 開いたらすぐ、書く欄に文字を打てるようにする */
+  writing: boolean;
   draft: string;
   onDraftChange: (draft: string) => void;
   onPost: () => void;
@@ -50,7 +52,7 @@ const PAGES: { id: Page; label: string }[] = [
 ];
 
 /** 「日記」は思ったことを書く場所。「記録」は、割合・いきもの・できたことの振り返り */
-export function Diary({ data: saved, draft, onDraftChange, onPost, onEdit, onDelete, onAnswer }: Props) {
+export function Diary({ data: saved, writing, draft, onDraftChange, onPost, onEdit, onDelete, onAnswer }: Props) {
   const [page, setPage] = useState<Page>('diary');
   const [expanded, setExpanded] = useState(false);
   // 以前の細かい割合も、10%刻みで見せる。保存した値は変えない
@@ -105,6 +107,7 @@ export function Diary({ data: saved, draft, onDraftChange, onPost, onEdit, onDel
                 className="input input--area"
                 rows={3}
                 maxLength={MAX_LENGTH}
+                autoFocus={writing}
                 value={draft}
                 onChange={(e) => onDraftChange(e.target.value)}
                 placeholder="今、思っていることを書いてみる"
