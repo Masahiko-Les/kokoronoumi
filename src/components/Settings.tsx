@@ -181,7 +181,7 @@ function DataPage({ onClearRecords, onResetAll }: Pick<Props, 'onClearRecords' |
       />
       <DangerItem
         title="すべてのデータを削除"
-        body="日記と記録に加えて、登録したいきものと、やる気が出ないときの行動も消し、最初の内容に戻します。"
+        body="日記と記録に加えて、登録したいきものと、やる気が出ないときの行動も消し、いきもののいない最初の海に戻します。"
         action="すべて削除する"
         onConfirm={onResetAll}
       />
